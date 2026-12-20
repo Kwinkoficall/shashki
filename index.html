@@ -1,109 +1,606 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+
 <meta charset="UTF-8">
 
 <meta name="viewport"
-      content="width=device-width, initial-scale=1">
+      content="width=device-width,
+      initial-scale=1,
+      maximum-scale=1,
+      user-scalable=no,
+      viewport-fit=cover">
 
-<title>ШАШКИ 3D — Обновление 3.0</title>
+<meta name="theme-color" content="#060b18">
+
+<title>ШАШКИ 3D — BMW M5 F90</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js?62"></script>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/"
+    }
+}
+</script>
 
 <style>
-* {
-    box-sizing: border-box;
+
+:root {
+    --cyan: #00eaff;
+    --pink: #ff326c;
+    --gold: #ffca45;
+    --top: env(safe-area-inset-top, 0px);
+    --bottom: env(safe-area-inset-bottom, 0px);
 }
 
-body {
+* {
     margin: 0;
-    padding: 20px;
-    min-height: 100vh;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: none;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
     background: #060b18;
     color: white;
     font-family: Arial, sans-serif;
+}
+
+body {
     display: flex;
     justify-content: center;
-    align-items: center;
-}
-
-.card {
-    width: 100%;
-    max-width: 520px;
-    padding: 30px;
-    background: #0d172c;
-    border: 1px solid #243650;
-    border-radius: 25px;
-}
-
-h1 {
-    margin: 0;
-    color: #00eaff;
-    font-size: 35px;
-    font-style: italic;
-}
-
-h2 {
-    font-size: 20px;
-    color: white;
-}
-
-p {
-    color: #afc3df;
-    line-height: 1.7;
+    height: 100dvh;
 }
 
 button {
-    width: 100%;
-    padding: 18px;
-    margin-top: 12px;
-    border: 0;
-    border-radius: 15px;
-    font-size: 16px;
-    font-weight: bold;
+    border: none;
+    outline: none;
     cursor: pointer;
+    font-family: inherit;
+    color: white;
+    transition: transform .1s;
+}
+
+button:active {
+    transform: scale(.95);
+}
+
+#game {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 650px;
+    height: 100%;
+    background: #080d1c;
+}
+
+#world {
+    position: absolute;
+    inset: 0;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ЭКРАН ЗАГРУЗКИ */
+
+#loading {
+    position: absolute;
+    z-index: 30;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 25px;
+    background:
+        radial-gradient(
+            ellipse at 50% 45%,
+            #102a4c,
+            #060b18 70%
+        );
+}
+
+#loadingText {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #a6bedb;
+    margin-top: 22px;
+    overflow-wrap: anywhere;
+}
+
+#loadingBar {
+    width: 80%;
+    max-width: 300px;
+    height: 7px;
+    border-radius: 20px;
+    background: #ffffff18;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+#loadingFill {
+    height: 100%;
+    width: 3%;
+    border-radius: 20px;
+    background: linear-gradient(
+        90deg,
+        #00eaff,
+        #008cff,
+        #9a50ff
+    );
+    transition: width .2s;
+}
+
+#loadingPercent {
+    color: var(--cyan);
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+/* ИГРОВОЙ ИНТЕРФЕЙС */
+
+#hud {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--top) + 12px);
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+}
+
+.panel {
+    min-width: 100px;
+    padding: 12px 15px;
+    background: #071020d9;
+    border: 1px solid #ffffff24;
+    border-radius: 17px;
+    backdrop-filter: blur(8px);
+}
+
+.label {
+    color: #9daec5;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+#speed {
+    font-size: 37px;
+    font-style: italic;
+    font-weight: 1000;
+    color: var(--cyan);
+    text-shadow: 0 0 20px #00eaff66;
+    font-variant-numeric: tabular-nums;
+}
+
+#score {
+    font-size: 25px;
+    font-weight: 900;
+    font-style: italic;
+    margin: 3px 0;
+}
+
+#coins {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--gold);
+}
+
+#bar {
+    height: 5px;
+    width: 100%;
+    background: #ffffff20;
+    border-radius: 8px;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+#fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        #00eaff,
+        #0077ff,
+        #a600ff,
+        #ff2458
+    );
+}
+
+#pause {
+    pointer-events: auto;
+    background: #071020d9;
+    border: 1px solid #ffffff20;
+    width: 45px;
+    height: 45px;
+    font-weight: 900;
+    font-size: 19px;
+    border-radius: 14px;
+}
+
+/* УПРАВЛЕНИЕ */
+
+#controls {
+    position: absolute;
+    z-index: 3;
+    bottom: calc(var(--bottom) + 15px);
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    pointer-events: none;
+}
+
+.control {
+    width: 24%;
+    height: clamp(58px, 9vh, 85px);
+    border-radius: 21px;
+    background: #07102080;
+    border: 1px solid #ffffff35;
+    color: #ffffffbf;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 33px;
+    font-weight: 900;
+    transition: .08s;
+    backdrop-filter: blur(4px);
+}
+
+#gas {
+    width: 29%;
+    height: clamp(70px, 11vh, 105px);
+    color: var(--cyan);
+    border-color: #00eaff80;
+    flex-direction: column;
+    font-size: 18px;
+    letter-spacing: 2px;
+}
+
+#gas small {
+    font-size: 9px;
+    margin-top: 6px;
+    letter-spacing: .5px;
+}
+
+.control.active {
+    transform: scale(.92);
+    background: #00eaff40;
+    border-color: #00eaff;
+    box-shadow: 0 0 24px #00eaff55;
+    color: white;
+}
+
+/* МЕНЮ */
+
+.overlay {
+    position: absolute;
+    z-index: 10;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        #030817b0,
+        #03081742,
+        #030817e0
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+        calc(var(--top) + 18px)
+        22px
+        calc(var(--bottom) + 18px);
+}
+
+.content {
+    width: 100%;
+    max-width: 350px;
+    text-align: center;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+    touch-action: pan-y;
+}
+
+.content * {
+    touch-action: pan-y;
+}
+
+.profile {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    gap: 15px;
+}
+
+#username {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.wallet {
+    padding: 11px 15px;
+    border: 1px solid #ffca4533;
+    background: #ffca4517;
+    color: var(--gold);
+    font-weight: bold;
+    border-radius: 13px;
+    white-space: nowrap;
+}
+
+.tag {
+    font-weight: 900;
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: var(--cyan);
+}
+
+.logo {
+    font-size: clamp(49px, 14vw, 76px);
+    font-style: italic;
+    font-weight: 1000;
+    letter-spacing: -3px;
+    margin: 6px 0;
+    text-shadow:
+        0 5px 0 #063550,
+        0 0 25px #00eaff55;
+}
+
+.logo span {
+    color: var(--cyan);
+    font-size: .6em;
+}
+
+.subtitle {
+    font-size: 13px;
+    letter-spacing: 5px;
+    color: var(--pink);
+    font-weight: 900;
+}
+
+#carName {
+    display: inline-block;
+    margin-top: 15px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: 900;
+    color: #c9efff;
+    border: 1px solid #00eaff30;
+    border-radius: 12px;
+    background: #00eaff10;
+    padding: 9px 15px;
+}
+
+.record {
+    margin: 20px 0 16px;
+    padding: 18px;
+    background: #091326c9;
+    border: 1px solid #ffffff15;
+    border-radius: 20px;
+}
+
+#record {
+    color: var(--gold);
+    font-weight: 1000;
+    font-style: italic;
+    font-size: 36px;
+    margin-top: 5px;
+}
+
+.primary {
+    width: 100%;
+    min-height: 62px;
+    padding: 17px;
+    border-radius: 18px;
     color: #031222;
     background: linear-gradient(
         120deg,
         #00eeff,
         #008cff
     );
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: wait;
+    font-size: 20px;
+    font-weight: 1000;
+    font-style: italic;
+    box-shadow: 0 8px 30px #00bfff40;
 }
 
 .secondary {
-    color: white;
-    background: #1c2c47;
-}
-
-#status {
-    margin-top: 20px;
-    padding: 16px;
-    background: #060b18;
+    width: 100%;
+    min-height: 51px;
+    margin-top: 11px;
+    padding: 13px;
+    background: #101c31eb;
+    border: 1px solid #ffffff20;
     border-radius: 15px;
-    font-size: 14px;
-    line-height: 1.8;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-weight: bold;
 }
 
-.car {
-    margin: 22px 0;
-    background: #00eaff0d;
-    padding: 19px;
-    border-radius: 17px;
-    border: 1px solid #00eaff35;
+.row {
+    display: flex;
+    gap: 10px;
 }
 
-.car b {
-    color: #00eaff;
-}
-
-.small {
+.instructions {
+    margin-top: 20px;
     font-size: 12px;
-    color: #8497b6;
+    line-height: 1.9;
+    color: #b8c8dd;
+}
+
+.instructions b {
+    color: var(--cyan);
+}
+
+.version {
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 18px;
+    color: #7786a0;
+}
+
+.dialog {
+    background: #081225f2;
+    padding: 25px;
+    border: 1px solid #ffffff20;
+    border-radius: 25px;
+}
+
+.dialog h2 {
+    font-size: 34px;
+    font-weight: 1000;
+    font-style: italic;
+    margin-bottom: 20px;
+}
+
+.stat {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    font-size: 14px;
+    color: #a6b8ce;
+    border-bottom: 1px solid #ffffff12;
+}
+
+.stat b {
+    color: white;
+}
+
+#result {
+    font-size: 45px;
+    font-weight: 1000;
+    font-style: italic;
+    color: var(--cyan);
+}
+
+#newRecord {
+    margin: 7px 0;
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 900;
+}
+
+/* ЭФФЕКТЫ */
+
+#bonus {
+    position: absolute;
+    z-index: 4;
+    top: 28%;
+    width: 100%;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 1000;
+    font-style: italic;
+    color: #ffe062;
+    text-shadow: 0 3px 10px black;
+    pointer-events: none;
+    opacity: 0;
+}
+
+#flash {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    background: #ff1747;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#speedEffect {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 48%,
+            #008cff25 100%
+        );
+}
+
+#rotate {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #060b18;
+    font-weight: bold;
+    font-size: 18px;
+    line-height: 2;
+}
+
+@media (orientation: landscape)
+and (max-height: 550px)
+and (pointer: coarse) {
+
+    #rotate {
+        display: flex;
+    }
+
+}
+
+@media (max-height: 670px) {
+
+    .profile {
+        margin-bottom: 12px;
+    }
+
+    .record {
+        margin: 13px 0;
+        padding: 12px;
+    }
+
+    .instructions {
+        margin-top: 12px;
+    }
+
+    .logo {
+        font-size: 49px;
+    }
+
+    .primary {
+        min-height: 52px;
+    }
+
+    #carName {
+        margin-top: 10px;
+    }
+
 }
 
 </style>
@@ -111,338 +608,2281 @@ button:disabled {
 
 <body>
 
-<div class="card">
+<div id="game">
 
-    <h1>ШАШКИ 3D</h1>
+    <div id="world"></div>
 
-    <h2>Обновление до версии 3.0</h2>
+    <div id="speedEffect"></div>
 
-    <div class="car">
-        🚗 <b>BMW M5 F90</b>
-        <br><br>
-        models/bmw_m5_f90.glb
+    <div id="hud" class="hidden">
+
+        <div class="panel">
+
+            <div class="label">КМ/Ч</div>
+
+            <div id="speed">80</div>
+
+            <div id="bar">
+                <div id="fill"></div>
+            </div>
+
+        </div>
+
+        <button id="pause">Ⅱ</button>
+
+        <div class="panel" style="text-align:right">
+
+            <div class="label">ОЧКИ</div>
+
+            <div id="score">0</div>
+
+            <div id="coins">🪙 0</div>
+
+        </div>
+
     </div>
 
-    <p>
-        Нажми кнопку для загрузки исходного
-        index.html из твоего GitHub,
-        подключения BMW и создания обновлённой игры.
-    </p>
+    <div id="bonus"></div>
 
-    <button id="automatic">
-        🚀 СОЗДАТЬ INDEX.HTML 3.0
-    </button>
+    <div id="controls" class="hidden">
 
-    <button id="manual" class="secondary">
-        📂 Выбрать исходный index.html вручную
-    </button>
+        <div class="control" id="left">❮</div>
 
-    <input
-        type="file"
-        id="sourceFile"
-        accept=".html"
-        hidden
-    >
+        <div class="control" id="gas">
+            ▲ ГАЗ
+            <small>УДЕРЖИВАЙ</small>
+        </div>
 
-    <div id="status">
-        Ожидание запуска...
+        <div class="control" id="right">❯</div>
+
     </div>
 
-    <p class="small">
-        Обновлятор не изменяет файлы в GitHub.
-        Новый index.html скачивается на компьютер.
-    </p>
+    <div id="flash"></div>
+
+    <div id="menu" class="overlay">
+
+        <div class="content">
+
+            <div class="profile">
+
+                <div id="username">🏎️ Гонщик</div>
+
+                <div class="wallet">
+                    🪙 <span id="balance">0</span>
+                </div>
+
+            </div>
+
+            <div class="tag">NIGHT STREET RACING</div>
+
+            <div class="logo">
+                ШАШКИ <span>3D</span>
+            </div>
+
+            <div class="subtitle">
+                НОЧНОЙ ПОТОК
+            </div>
+
+            <div id="carName">
+                BMW M5 F90
+            </div>
+
+            <div class="record">
+
+                <div class="label">
+                    🏆 ЛУЧШИЙ РЕЗУЛЬТАТ
+                </div>
+
+                <div id="record">0</div>
+
+            </div>
+
+            <button class="primary" id="start">
+                НАЧАТЬ ЗАЕЗД
+            </button>
+
+            <div class="row">
+
+                <button class="secondary" id="sound">
+                    🔊 Звук
+                </button>
+
+                <button class="secondary" id="quality">
+                    ⚙️ Графика
+                </button>
+
+            </div>
+
+            <div class="instructions">
+
+                <b>❮ Слева</b> — перестроение влево
+
+                <br>
+
+                <b>▲ Центр</b> — удерживай для разгона
+
+                <br>
+
+                <b>Справа ❯</b> — перестроение вправо
+
+            </div>
+
+            <div class="version">
+                NIGHT EDITION • VERSION 3.0
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="pauseMenu" class="overlay hidden">
+
+        <div class="content dialog">
+
+            <h2>ПАУЗА</h2>
+
+            <button class="primary" id="resume">
+                ПРОДОЛЖИТЬ
+            </button>
+
+            <button class="secondary" id="restart">
+                Начать заново
+            </button>
+
+            <button class="secondary" id="pauseHome">
+                Главное меню
+            </button>
+
+        </div>
+
+    </div>
+
+    <div id="gameOver" class="overlay hidden">
+
+        <div class="content dialog">
+
+            <h2 style="color:#ff4070">АВАРИЯ</h2>
+
+            <div class="label">
+                ТВОЙ РЕЗУЛЬТАТ
+            </div>
+
+            <div id="result">0</div>
+
+            <div id="newRecord" class="hidden">
+                🏆 НОВЫЙ РЕКОРД!
+            </div>
+
+            <div class="stat">
+                Обгоны
+                <b id="resultPasses">0</b>
+            </div>
+
+            <div class="stat">
+                Дистанция
+                <b id="resultDistance">0 км</b>
+            </div>
+
+            <div class="stat">
+                Максимальная скорость
+                <b id="resultSpeed">0 км/ч</b>
+            </div>
+
+            <div class="stat">
+                Заработано
+                <b id="resultCoins"
+                   style="color:#ffca45">0</b>
+            </div>
+
+            <button class="primary"
+                    id="again"
+                    style="margin-top:20px">
+
+                ЕЩЁ РАЗ
+
+            </button>
+
+            <button class="secondary" id="home">
+                Главное меню
+            </button>
+
+        </div>
+
+    </div>
+
+    <div id="loading">
+
+        <div class="tag">
+            NIGHT STREET RACING
+        </div>
+
+        <div class="logo">
+            ШАШКИ <span>3D</span>
+        </div>
+
+        <div class="subtitle">
+            BMW M5 F90
+        </div>
+
+        <div id="loadingText">
+            Подготовка игры...
+        </div>
+
+        <div id="loadingBar">
+            <div id="loadingFill"></div>
+        </div>
+
+        <div id="loadingPercent">0%</div>
+
+    </div>
+
+    <div id="rotate">
+
+        <div>
+            📱<br>
+            Поверни телефон вертикально
+        </div>
+
+    </div>
 
 </div>
 
-<script>
+<script type="module">
 
-const statusBox =
-    document.getElementById("status");
+"use strict";
 
-const automatic =
-    document.getElementById("automatic");
+/* ======================================
+   ШАШКИ 3D — VERSION 3.0
+   BMW M5 F90
+====================================== */
 
-const manual =
-    document.getElementById("manual");
+let THREE;
 
-const sourceFile =
-    document.getElementById("sourceFile");
+const $ = id => document.getElementById(id);
 
-function log(message) {
-    statusBox.textContent += message + "\n";
-}
+const game = $("game");
 
-function busy(value) {
-    automatic.disabled = value;
-    manual.disabled = value;
+const tg = window.Telegram?.WebApp;
+
+const inTelegram = Boolean(
+    tg &&
+    (
+        tg.initData ||
+        (tg.platform && tg.platform !== "unknown")
+    )
+);
+
+/* ======================================
+   НАСТРОЙКИ BMW M5 F90
+====================================== */
+
+const BMW_CONFIG = {
+
+    url: "./models/bmw_m5_f90.glb",
+
+    width: 2.05,
+
+    length: 4.65,
+
+    rotationX: 0,
+
+    rotationY: 180,
+
+    rotationZ: 0,
+
+    groundOffset: .025,
+
+    offsetX: 0,
+
+    offsetZ: 0,
+
+    neon: true,
+
+    neonColor: 0x00eaff,
+
+    timeout: 35000
+
+};
+
+/* ======================================
+   ИГРОВЫЕ ПЕРЕМЕННЫЕ
+====================================== */
+
+let state = "loading";
+
+let scene;
+let camera;
+let renderer;
+let player;
+
+let bmwModel = null;
+let bmwLoaded = false;
+let environmentTarget;
+
+let screenWidth = 0;
+let screenHeight = 0;
+
+let lastTime = performance.now();
+
+const MIN_SPEED = 80;
+const MAX_SPEED = 300;
+
+let speed = MIN_SPEED;
+let maxSpeed = MIN_SPEED;
+
+let score = 0;
+let passes = 0;
+let distance = 0;
+let coins = 0;
+let elapsed = 0;
+
+let playerLane = 1;
+let playerX = -1.8;
+
+let cameraX = -1.8;
+
+let crashTime = 0;
+let bonusTime = 0;
+
+let spawnDistance = 0;
+let worldDistance = 0;
+
+let savedRun = false;
+
+const lanes = [-5.4, -1.8, 1.8, 5.4];
+
+const traffic = [];
+const trafficPool = [];
+
+const roadParts = [];
+
+let buildings;
+let cityWindows;
+let streetLights;
+let roadLightPools;
+
+const activePointers = new Map();
+const keys = new Set();
+
+const random = (a, b) =>
+    a + Math.random() * (b - a);
+
+const clamp = (n, a, b) =>
+    Math.max(a, Math.min(b, n));
+
+const format = n =>
+    Math.floor(n).toLocaleString("ru-RU");
+
+const wait = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+/* ======================================
+   ЭКРАН ЗАГРУЗКИ
+====================================== */
+
+function loading(text, percent) {
+
+    $("loadingText").textContent = text;
+
+    const value = clamp(
+        Math.round(percent),
+        0,
+        100
+    );
+
+    $("loadingFill").style.width =
+        value + "%";
+
+    $("loadingPercent").textContent =
+        value + "%";
+
 }
 
 /* ======================================
-   НОВЫЙ КОД ДЛЯ ИГРЫ
+   TELEGRAM MINI APP
 ====================================== */
 
-function bmwUpgrade() {
+function supports(version) {
 
-    /* ======================================
-       BMW M5 F90
-       SHASHKI 3D VERSION 3.0
-    ====================================== */
+    try {
 
-    const BMW_CONFIG = {
+        return inTelegram &&
+            tg.isVersionAtLeast(version);
 
-        url: "./models/bmw_m5_f90.glb",
+    } catch {
 
-        // Размер автомобиля
+        return false;
 
-        width: 1.98,
-        length: 4.60,
+    }
 
-        // Направление автомобиля в градусах
+}
 
-        rotationX: 0,
-        rotationY: 180,
-        rotationZ: 0,
+function vibration(type = "light") {
 
-        // Настройки положения
+    try {
 
-        groundOffset: .025,
+        if (supports("6.1")) {
 
-        offsetX: 0,
-        offsetZ: 0,
+            if (type === "error") {
 
-        // Настройки подсветки
+                tg.HapticFeedback
+                    .notificationOccurred("error");
 
-        neon: true,
+            } else {
 
-        neonColor: 0x00eaff,
+                tg.HapticFeedback
+                    .impactOccurred(type);
 
-        // Максимальное время ожидания модели
+            }
 
-        timeout: 30000
+        } else if (navigator.vibrate) {
 
-    };
-
-    let bmwModel = null;
-
-    let bmwLoaded = false;
-
-    let bmwEnvironment = null;
-
-    /* ======================================
-       ИНДИКАТОР ЗАГРУЗКИ
-    ====================================== */
-
-    function bmwLoading(text, percent = 0) {
-
-        const label =
-            document.getElementById("loadingText");
-
-        if (label) {
-            label.textContent = text;
-        }
-
-        let progress =
-            document.getElementById("bmwProgress");
-
-        if (!progress) {
-
-            progress =
-                document.createElement("div");
-
-            progress.id = "bmwProgress";
-
-            progress.style.cssText = [
-                "width:75%",
-                "max-width:300px",
-                "height:7px",
-                "background:#ffffff18",
-                "border-radius:20px",
-                "overflow:hidden",
-                "margin-top:20px"
-            ].join(";");
-
-            const line =
-                document.createElement("div");
-
-            line.id = "bmwProgressLine";
-
-            line.style.cssText = [
-                "width:0%",
-                "height:100%",
-                "background:linear-gradient(90deg,#00eaff,#0077ff)",
-                "transition:width .2s",
-                "border-radius:20px"
-            ].join(";");
-
-            progress.appendChild(line);
-
-            document.getElementById("loading")
-                .appendChild(progress);
-
-        }
-
-        const line =
-            document.getElementById(
-                "bmwProgressLine"
+            navigator.vibrate(
+                type === "error" ? 180 : 12
             );
 
-        if (line) {
+        }
 
-            line.style.width =
-                Math.max(
-                    0,
-                    Math.min(100, percent)
-                ) + "%";
+    } catch {}
+
+}
+
+function updateSafeArea() {
+
+    if (inTelegram) {
+
+        const safe =
+            tg.safeAreaInset || {};
+
+        const content =
+            tg.contentSafeAreaInset || {};
+
+        const top =
+            (safe.top || 0) +
+            (content.top || 0);
+
+        const bottom =
+            (safe.bottom || 0) +
+            (content.bottom || 0);
+
+        document.documentElement.style.setProperty(
+
+            "--top",
+
+            `max(env(safe-area-inset-top, 0px), ${top}px)`
+
+        );
+
+        document.documentElement.style.setProperty(
+
+            "--bottom",
+
+            `max(env(safe-area-inset-bottom, 0px), ${bottom}px)`
+
+        );
+
+        if (tg.viewportStableHeight > 0) {
+
+            document.body.style.height =
+                tg.viewportStableHeight + "px";
 
         }
 
     }
 
-    /* ======================================
-       ОКРУЖЕНИЕ ДЛЯ ОТРАЖЕНИЙ
-    ====================================== */
+    resize();
 
-    function createBMWEnvironment() {
+}
 
-        try {
+function initTelegram() {
 
-            const canvas =
-                document.createElement("canvas");
+    if (!inTelegram) return;
 
-            canvas.width = 512;
-            canvas.height = 256;
+    try {
 
-            const ctx =
-                canvas.getContext("2d");
+        tg.ready();
 
-            if (!ctx) return;
+        tg.expand();
 
-            const gradient =
-                ctx.createLinearGradient(
-                    0,
-                    0,
-                    0,
-                    256
-                );
+        if (supports("6.1")) {
 
-            gradient.addColorStop(
-                0,
-                "#14284b"
+            tg.setHeaderColor("#060b18");
+
+            tg.setBackgroundColor("#060b18");
+
+            tg.BackButton.onClick(() => {
+
+                if (state === "running") {
+
+                    pauseGame();
+
+                } else if (
+
+                    state === "paused" ||
+                    state === "gameover"
+
+                ) {
+
+                    goHome();
+
+                }
+
+            });
+
+        }
+
+        if (supports("7.7")) {
+
+            tg.disableVerticalSwipes();
+
+        }
+
+        const user =
+            tg.initDataUnsafe?.user;
+
+        if (user?.first_name) {
+
+            $("username").textContent =
+                "🏎️ " + user.first_name;
+
+        }
+
+        tg.onEvent(
+            "viewportChanged",
+            updateSafeArea
+        );
+
+        if (supports("8.0")) {
+
+            tg.onEvent(
+                "safeAreaChanged",
+                updateSafeArea
             );
 
-            gradient.addColorStop(
-                .30,
-                "#41689e"
+            tg.onEvent(
+                "contentSafeAreaChanged",
+                updateSafeArea
             );
 
-            gradient.addColorStop(
-                .48,
-                "#a6c8ed"
+            tg.onEvent(
+                "fullscreenChanged",
+                updateSafeArea
             );
 
-            gradient.addColorStop(
-                .52,
-                "#293750"
+            tg.onEvent(
+                "deactivated",
+                pauseGame
             );
 
-            gradient.addColorStop(
+        }
+
+    } catch (error) {
+
+        console.warn(
+            "Telegram:",
+            error
+        );
+
+    }
+
+}
+
+function fullscreen() {
+
+    if (!supports("8.0")) return;
+
+    try {
+
+        if (!tg.isFullscreen) {
+
+            tg.requestFullscreen();
+
+        }
+
+        if (screenHeight > screenWidth) {
+
+            tg.lockOrientation();
+
+        }
+
+    } catch {}
+
+}
+
+function backButton(visible) {
+
+    if (!supports("6.1")) return;
+
+    try {
+
+        if (visible) {
+
+            tg.BackButton.show();
+
+        } else {
+
+            tg.BackButton.hide();
+
+        }
+
+    } catch {}
+
+}
+
+/* ======================================
+   СОХРАНЕНИЕ ПРОГРЕССА
+====================================== */
+
+const userId =
+    tg?.initDataUnsafe?.user?.id || "guest";
+
+const storageKey =
+    "shashki_v1_" + userId;
+
+const defaults = {
+
+    record: 0,
+    coins: 0,
+    games: 0,
+    overtakes: 0,
+    distance: 0,
+    maxSpeed: 0,
+    sound: true,
+    highQuality: false
+
+};
+
+let save = {...defaults};
+
+try {
+
+    const data = JSON.parse(
+
+        localStorage.getItem(storageKey) || "{}"
+
+    );
+
+    for (const key of Object.keys(defaults)) {
+
+        if (typeof defaults[key] === "boolean") {
+
+            if (typeof data[key] === "boolean") {
+
+                save[key] = data[key];
+
+            }
+
+        } else if (
+
+            Number.isFinite(data[key]) &&
+            data[key] >= 0
+
+        ) {
+
+            save[key] = data[key];
+
+        }
+
+    }
+
+} catch {}
+
+function saveProgress() {
+
+    try {
+
+        localStorage.setItem(
+
+            storageKey,
+
+            JSON.stringify(save)
+
+        );
+
+    } catch {}
+
+}
+
+function updateMenu() {
+
+    $("record").textContent =
+        format(save.record);
+
+    $("balance").textContent =
+        format(save.coins);
+
+    $("sound").textContent =
+        save.sound
+        ? "🔊 Звук"
+        : "🔇 Звук";
+
+    $("quality").textContent =
+        save.highQuality
+        ? "⚙️ Высокая"
+        : "⚙️ Средняя";
+
+    $("carName").textContent =
+        bmwLoaded
+        ? "BMW M5 F90"
+        : "РЕЗЕРВНЫЙ АВТОМОБИЛЬ";
+
+}
+
+/* ======================================
+   ЗВУК ДВИГАТЕЛЯ
+====================================== */
+
+let audio;
+let engine;
+let engineGain;
+let engineFilter;
+
+function initAudio() {
+
+    if (!save.sound) return;
+
+    try {
+
+        if (!audio) {
+
+            const AudioClass =
+                window.AudioContext ||
+                window.webkitAudioContext;
+
+            if (!AudioClass) return;
+
+            audio = new AudioClass();
+
+            engine = audio.createOscillator();
+
+            engineGain = audio.createGain();
+
+            engineFilter =
+                audio.createBiquadFilter();
+
+            engine.type = "sawtooth";
+
+            engineFilter.type = "lowpass";
+
+            engineFilter.frequency.value = 250;
+
+            engineGain.gain.value = 0;
+
+            engine.connect(engineFilter);
+
+            engineFilter.connect(engineGain);
+
+            engineGain.connect(audio.destination);
+
+            engine.start();
+
+        }
+
+        if (audio.state === "suspended") {
+
+            audio.resume().catch(() => {});
+
+        }
+
+    } catch {}
+
+}
+
+function updateSound() {
+
+    if (!audio || !engineGain || !engine) return;
+
+    const now = audio.currentTime;
+
+    const gas = accelerating();
+
+    const volume =
+        state === "running" && save.sound
+        ? gas ? .055 : .025
+        : 0;
+
+    const frequency =
+        43 + speed * .49 +
+        (gas ? 18 : 0);
+
+    engine.frequency.setTargetAtTime(
+        frequency,
+        now,
+        .09
+    );
+
+    engineFilter.frequency.setTargetAtTime(
+        180 + speed * 1.1,
+        now,
+        .12
+    );
+
+    engineGain.gain.setTargetAtTime(
+        volume,
+        now,
+        .05
+    );
+
+}
+
+function stopSound() {
+
+    if (!audio || !engineGain) return;
+
+    engineGain.gain.setTargetAtTime(
+        0,
+        audio.currentTime,
+        .02
+    );
+
+}
+
+function playCrash() {
+
+    if (!audio || !save.sound) return;
+
+    try {
+
+        const length =
+            Math.floor(audio.sampleRate * .45);
+
+        const buffer =
+            audio.createBuffer(
                 1,
-                "#101728"
+                length,
+                audio.sampleRate
             );
 
-            ctx.fillStyle = gradient;
+        const data =
+            buffer.getChannelData(0);
 
-            ctx.fillRect(
-                0,
-                0,
-                512,
-                256
+        for (let i = 0; i < length; i++) {
+
+            data[i] =
+                (Math.random() * 2 - 1) *
+                (1 - i / length);
+
+        }
+
+        const source =
+            audio.createBufferSource();
+
+        const gain =
+            audio.createGain();
+
+        gain.gain.value = .20;
+
+        source.buffer = buffer;
+
+        source.connect(gain);
+
+        gain.connect(audio.destination);
+
+        source.start();
+
+    } catch {}
+
+}
+
+/* ======================================
+   ГЕОМЕТРИЯ И МАТЕРИАЛЫ
+====================================== */
+
+let boxGeometry;
+let wheelGeometry;
+let rimGeometry;
+let shadowGeometry;
+let shadowMaterial;
+let glowTexture;
+
+const materialCache = new Map();
+
+function material(color, glow = false) {
+
+    const key = color + "_" + glow;
+
+    if (!materialCache.has(key)) {
+
+        materialCache.set(
+
+            key,
+
+            glow
+
+            ? new THREE.MeshBasicMaterial({
+                color
+            })
+
+            : new THREE.MeshLambertMaterial({
+                color
+            })
+
+        );
+
+    }
+
+    return materialCache.get(key);
+
+}
+
+function box(
+    parent,
+    width,
+    height,
+    depth,
+    color,
+    x,
+    y,
+    z,
+    glow = false
+) {
+
+    const mesh = new THREE.Mesh(
+
+        boxGeometry,
+
+        material(color, glow)
+
+    );
+
+    mesh.scale.set(
+        width,
+        height,
+        depth
+    );
+
+    mesh.position.set(x, y, z);
+
+    parent.add(mesh);
+
+    return mesh;
+
+}
+
+function makeInstances(
+    geometry,
+    mat,
+    transforms
+) {
+
+    const mesh = new THREE.InstancedMesh(
+        geometry,
+        mat,
+        transforms.length
+    );
+
+    const dummy = new THREE.Object3D();
+
+    transforms.forEach((item, i) => {
+
+        dummy.position.set(
+            item.x,
+            item.y,
+            item.z
+        );
+
+        dummy.scale.set(
+            item.w,
+            item.h,
+            item.d
+        );
+
+        dummy.rotation.set(
+            item.rx || 0,
+            item.ry || 0,
+            item.rz || 0
+        );
+
+        dummy.updateMatrix();
+
+        mesh.setMatrixAt(
+            i,
+            dummy.matrix
+        );
+
+        if (item.color !== undefined) {
+
+            mesh.setColorAt(
+
+                i,
+
+                new THREE.Color(item.color)
+
             );
 
-            // Отражения источников света
+        }
 
-            for (let i = 0; i < 28; i++) {
+    });
 
-                const x = Math.random() * 512;
+    mesh.instanceMatrix.needsUpdate = true;
 
-                const y = 50 +
-                    Math.random() * 75;
+    if (mesh.instanceColor) {
 
-                const w = 4 +
-                    Math.random() * 22;
+        mesh.instanceColor.needsUpdate = true;
 
-                const h = 2 +
-                    Math.random() * 7;
+    }
 
-                ctx.fillStyle =
-                    i % 3 === 0
-                    ? "#7eeeff"
-                    : "#f0f6ff";
+    mesh.frustumCulled = false;
 
-                ctx.fillRect(
-                    x,
-                    y,
-                    w,
-                    h
-                );
+    return mesh;
 
-            }
+}
 
-            const texture =
-                new THREE.CanvasTexture(canvas);
+/* ======================================
+   МЯГКАЯ ТЕКСТУРА СВЕЧЕНИЯ
+====================================== */
 
-            texture.mapping =
-                THREE.EquirectangularReflectionMapping;
+function getGlowTexture() {
 
-            texture.colorSpace =
-                THREE.SRGBColorSpace;
+    if (glowTexture) return glowTexture;
 
-            const pmrem =
-                new THREE.PMREMGenerator(renderer);
+    const canvas =
+        document.createElement("canvas");
 
-            try {
+    canvas.width = 128;
+    canvas.height = 128;
 
-                bmwEnvironment =
-                    pmrem.fromEquirectangular(
-                        texture
-                    );
+    const ctx =
+        canvas.getContext("2d");
 
-                scene.environment =
-                    bmwEnvironment.texture;
+    const gradient =
+        ctx.createRadialGradient(
+            64,
+            64,
+            3,
+            64,
+            64,
+            64
+        );
 
-            } finally {
+    gradient.addColorStop(
+        0,
+        "rgba(255,255,255,1)"
+    );
 
-                texture.dispose();
+    gradient.addColorStop(
+        .45,
+        "rgba(255,255,255,.8)"
+    );
 
-                pmrem.dispose();
+    gradient.addColorStop(
+        .78,
+        "rgba(255,255,255,.27)"
+    );
 
-            }
+    gradient.addColorStop(
+        1,
+        "rgba(255,255,255,0)"
+    );
 
-        } catch (error) {
+    ctx.fillStyle = gradient;
 
-            console.warn(
-                "Отражения отключены:",
-                error
+    ctx.fillRect(0, 0, 128, 128);
+
+    glowTexture =
+        new THREE.CanvasTexture(canvas);
+
+    return glowTexture;
+
+}
+
+/* ======================================
+   ИНИЦИАЛИЗАЦИЯ THREE.JS
+====================================== */
+
+function init3D() {
+
+    scene = new THREE.Scene();
+
+    scene.background =
+        new THREE.Color(0x081329);
+
+    scene.fog =
+        new THREE.FogExp2(
+            0x101d39,
+            .009
+        );
+
+    camera =
+        new THREE.PerspectiveCamera(
+            63,
+            1,
+            .1,
+            450
+        );
+
+    renderer =
+        new THREE.WebGLRenderer({
+
+            antialias: true,
+
+            alpha: false,
+
+            powerPreference: "high-performance"
+
+        });
+
+    renderer.outputColorSpace =
+        THREE.SRGBColorSpace;
+
+    renderer.setClearColor(0x081329);
+
+    $("world").appendChild(
+        renderer.domElement
+    );
+
+    renderer.domElement.addEventListener(
+
+        "webglcontextlost",
+
+        event => {
+
+            event.preventDefault();
+
+            pauseGame();
+
+            $("loading").classList.remove(
+                "hidden"
+            );
+
+            loading(
+                "Графический контекст потерян. " +
+                "Обнови страницу.",
+                0
+            );
+
+        }
+
+    );
+
+    renderer.domElement.addEventListener(
+
+        "webglcontextrestored",
+
+        () => location.reload()
+
+    );
+
+    boxGeometry =
+        new THREE.BoxGeometry(1, 1, 1);
+
+    wheelGeometry =
+        new THREE.CylinderGeometry(
+            .37,
+            .37,
+            .29,
+            12
+        );
+
+    rimGeometry =
+        new THREE.CylinderGeometry(
+            .235,
+            .235,
+            .305,
+            12
+        );
+
+    shadowGeometry =
+        new THREE.PlaneGeometry(
+            2.65,
+            5.2
+        );
+
+    shadowMaterial =
+        new THREE.MeshBasicMaterial({
+
+            color: 0x000000,
+
+            map: getGlowTexture(),
+
+            transparent: true,
+
+            opacity: .90,
+
+            depthWrite: false
+
+        });
+
+    const ambient =
+        new THREE.HemisphereLight(
+            0xc1dcff,
+            0x39435b,
+            1.7
+        );
+
+    scene.add(ambient);
+
+    const moonLight =
+        new THREE.DirectionalLight(
+            0xe1edff,
+            2.25
+        );
+
+    moonLight.position.set(
+        -8,
+        18,
+        9
+    );
+
+    scene.add(moonLight);
+
+    const sideLight =
+        new THREE.DirectionalLight(
+            0x91baff,
+            .65
+        );
+
+    sideLight.position.set(
+        12,
+        7,
+        -9
+    );
+
+    scene.add(sideLight);
+
+    createSky();
+
+    createRoad();
+
+    createCity();
+
+    createStreetLights();
+
+    player = createCar(
+        0x008cff,
+        true
+    );
+
+    scene.add(player);
+
+    player.position.set(
+        playerX,
+        0,
+        0
+    );
+
+    createTrafficPool();
+
+    resize();
+
+}
+
+/* ======================================
+   НОЧНОЕ НЕБО
+====================================== */
+
+function createSky() {
+
+    const positions = [];
+
+    for (let i = 0; i < 850; i++) {
+
+        positions.push(
+
+            random(-210, 210),
+
+            random(20, 160),
+
+            random(-250, -30)
+
+        );
+
+    }
+
+    const geometry =
+        new THREE.BufferGeometry();
+
+    geometry.setAttribute(
+
+        "position",
+
+        new THREE.Float32BufferAttribute(
+            positions,
+            3
+        )
+
+    );
+
+    const stars =
+        new THREE.Points(
+
+            geometry,
+
+            new THREE.PointsMaterial({
+
+                color: 0xb8d8ff,
+
+                size: .23,
+
+                fog: false
+
+            })
+
+        );
+
+    scene.add(stars);
+
+    const moon =
+        new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                5,
+                24,
+                16
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: 0xd6ebff,
+
+                fog: false
+
+            })
+
+        );
+
+    moon.position.set(
+        17,
+        32,
+        -130
+    );
+
+    scene.add(moon);
+
+}
+
+/* ======================================
+   ДОРОГА
+====================================== */
+
+function createRoad() {
+
+    box(
+        scene,
+        280, .3, 450,
+        0x101725,
+        0, -.50, -150
+    );
+
+    box(
+        scene,
+        15.4, .16, 330,
+        0x303643,
+        0, -.08, -135
+    );
+
+    for (const side of [-1, 1]) {
+
+        box(
+            scene,
+            .13, .018, 320,
+            0xe2e9ff,
+            side * 7.13,
+            .012,
+            -130
+        );
+
+        box(
+            scene,
+            .22, .35, 320,
+            0x63748a,
+            side * 7.65,
+            .64,
+            -130
+        );
+
+        box(
+            scene,
+            .32, .09, 320,
+            0x9bacc0,
+            side * 7.65,
+            .88,
+            -130
+        );
+
+    }
+
+    for (const x of lanes) {
+
+        for (const side of [-1, 1]) {
+
+            box(
+                scene,
+                .4, .009, 320,
+                0x292f3b,
+                x + side * .75,
+                .006,
+                -130
             );
 
         }
 
     }
 
-    /* ======================================
-       НЕОНОВАЯ ПОДСВЕТКА BMW
-    ====================================== */
+    const marks = [];
+    const posts = [];
+    const reflectors = [];
 
-    function createBMWNeon(parent) {
+    for (let i = -2; i < 32; i++) {
 
-        if (!BMW_CONFIG.neon) return;
+        const z = -i * 9;
+
+        for (const x of [-3.6, 0, 3.6]) {
+
+            marks.push({
+
+                x,
+                y: .022,
+                z,
+                w: .13,
+                h: .016,
+                d: 4.2
+
+            });
+
+        }
+
+        for (const side of [-1, 1]) {
+
+            posts.push({
+
+                x: side * 7.65,
+                y: .42,
+                z,
+                w: .17,
+                h: .9,
+                d: .17
+
+            });
+
+            reflectors.push({
+
+                x: side * 7.51,
+                y: .7,
+                z,
+                w: .09,
+                h: .18,
+                d: .8
+
+            });
+
+        }
+
+    }
+
+    const meshes = [
+
+        makeInstances(
+
+            boxGeometry,
+
+            material(0xc5cfdf, true),
+
+            marks
+
+        ),
+
+        makeInstances(
+
+            boxGeometry,
+
+            material(0x67748a),
+
+            posts
+
+        ),
+
+        makeInstances(
+
+            boxGeometry,
+
+            material(0xff4068, true),
+
+            reflectors
+
+        )
+
+    ];
+
+    for (const mesh of meshes) {
+
+        scene.add(mesh);
+
+        roadParts.push(mesh);
+
+    }
+
+}
+
+/* ======================================
+   НОЧНОЙ ГОРОД
+====================================== */
+
+function createCity() {
+
+    const blocks = [];
+
+    const lights = [];
+
+    const colors = [
+
+        0x17243b,
+        0x1c2a44,
+        0x1e304a,
+        0x19263c,
+        0x23334d
+
+    ];
+
+    const windowColors = [
+
+        0xffd895,
+        0x8ecaff,
+        0x4f79b0,
+        0xf0e2b6,
+        0x6b8ed0,
+        0x9a86ff
+
+    ];
+
+    const cityLength = 360;
+
+    for (let i = 0; i < 20; i++) {
+
+        for (const side of [-1, 1]) {
+
+            const h = random(12, 65);
+
+            const w = random(8, 15);
+
+            const d = random(10, 16);
+
+            const x =
+                side * random(17, 28);
+
+            const z =
+                25 - i * 18;
+
+            const color =
+                colors[
+                    Math.floor(
+                        Math.random() * colors.length
+                    )
+                ];
+
+            const building = {
+
+                x,
+                y: h / 2 - .3,
+                z,
+                w,
+                h,
+                d,
+                color
+
+            };
+
+            const localWindows = [];
+
+            for (
+                let floor = 0;
+                floor < h - 3;
+                floor += 3.4
+            ) {
+
+                for (let k = -1; k <= 1; k++) {
+
+                    if (Math.random() < .42) {
+
+                        continue;
+
+                    }
+
+                    const lightColor =
+                        windowColors[
+                            Math.floor(
+                                Math.random() *
+                                windowColors.length
+                            )
+                        ];
+
+                    localWindows.push({
+
+                        x: x - side * (w / 2 + .03),
+
+                        y: floor + 2,
+
+                        z: z + k * 3,
+
+                        w: .08,
+
+                        h: 1.15,
+
+                        d: 1.55,
+
+                        color: lightColor
+
+                    });
+
+                    localWindows.push({
+
+                        x: x + k * 2.5,
+
+                        y: floor + 2,
+
+                        z: z + d / 2 + .03,
+
+                        w: 1.25,
+
+                        h: 1.15,
+
+                        d: .08,
+
+                        color: lightColor
+
+                    });
+
+                }
+
+            }
+
+            if (Math.random() < .4) {
+
+                localWindows.push({
+
+                    x,
+
+                    y: h - .2,
+
+                    z: z + d / 2 + .05,
+
+                    w: w * .95,
+
+                    h: .19,
+
+                    d: .1,
+
+                    color:
+                        Math.random() < .5
+                        ? 0x00caff
+                        : 0xff2373
+
+                });
+
+            }
+
+            for (const offset of [0, -cityLength]) {
+
+                blocks.push({
+
+                    ...building,
+
+                    z: building.z + offset
+
+                });
+
+                for (const windowPart of localWindows) {
+
+                    lights.push({
+
+                        ...windowPart,
+
+                        z: windowPart.z + offset
+
+                    });
+
+                }
+
+            }
+
+        }
+
+    }
+
+    buildings = makeInstances(
+
+        boxGeometry,
+
+        new THREE.MeshLambertMaterial({
+            color: 0xffffff
+        }),
+
+        blocks
+
+    );
+
+    cityWindows = makeInstances(
+
+        boxGeometry,
+
+        new THREE.MeshBasicMaterial({
+            color: 0xffffff
+        }),
+
+        lights
+
+    );
+
+    scene.add(buildings);
+
+    scene.add(cityWindows);
+
+}
+
+/* ======================================
+   УЛИЧНЫЕ ФОНАРИ
+====================================== */
+
+function createStreetLights() {
+
+    streetLights = new THREE.Group();
+
+    const poles = [];
+    const bulbs = [];
+    const pools = [];
+
+    for (let i = -1; i < 12; i++) {
+
+        const z = -i * 25;
+
+        for (const side of [-1, 1]) {
+
+            poles.push({
+
+                x: side * 8.6,
+                y: 4.5,
+                z,
+                w: .16,
+                h: 9,
+                d: .16
+
+            });
+
+            poles.push({
+
+                x: side * 7.3,
+                y: 8.95,
+                z,
+                w: 2.8,
+                h: .15,
+                d: .15
+
+            });
+
+            bulbs.push({
+
+                x: side * 6,
+                y: 8.8,
+                z,
+                w: .8,
+                h: .16,
+                d: .48
+
+            });
+
+            pools.push({
+
+                x: side * 4.2,
+                y: .033,
+                z,
+                w: 9,
+                h: 19,
+                d: 1,
+                rx: -Math.PI / 2
+
+            });
+
+        }
+
+    }
+
+    streetLights.add(
+
+        makeInstances(
+
+            boxGeometry,
+
+            material(0x657790),
+
+            poles
+
+        )
+
+    );
+
+    streetLights.add(
+
+        makeInstances(
+
+            boxGeometry,
+
+            material(0xc8f6ff, true),
+
+            bulbs
+
+        )
+
+    );
+
+    roadLightPools = makeInstances(
+
+        new THREE.PlaneGeometry(1, 1),
+
+        new THREE.MeshBasicMaterial({
+
+            color: 0xa8d5ff,
+
+            map: getGlowTexture(),
+
+            transparent: true,
+
+            opacity: .13,
+
+            depthWrite: false,
+
+            blending: THREE.AdditiveBlending
+
+        }),
+
+        pools
+
+    );
+
+    streetLights.add(roadLightPools);
+
+    scene.add(streetLights);
+
+}
+
+/* ======================================
+   РЕЗЕРВНАЯ МАШИНА И ТРАФИК
+====================================== */
+
+function createCar(color, isPlayer = false) {
+
+    const car = new THREE.Group();
+
+    const chassis = new THREE.Group();
+
+    const fallbackBody = new THREE.Group();
+
+    car.add(chassis);
+
+    chassis.add(fallbackBody);
+
+    car.userData.chassis = chassis;
+
+    car.userData.fallbackBody = fallbackBody;
+
+    car.userData.wheels = [];
+
+    const glass = 0x11263b;
+
+    const black = 0x10141b;
+
+    // Тень
+
+    const shadow = new THREE.Mesh(
+
+        shadowGeometry,
+
+        shadowMaterial
+
+    );
+
+    shadow.rotation.x = -Math.PI / 2;
+
+    shadow.position.y = .040;
+
+    shadow.renderOrder = 1;
+
+    car.add(shadow);
+
+    // Кузов
+
+    box(
+        fallbackBody,
+        1.89, .56, 4.35,
+        color,
+        0, .64, 0
+    );
+
+    box(
+        fallbackBody,
+        1.87, .26, 4.05,
+        color,
+        0, .98, .03
+    );
+
+    box(
+        fallbackBody,
+        1.90, .31, .32,
+        color,
+        0, .47, -2.13
+    );
+
+    box(
+        fallbackBody,
+        1.91, .31, .33,
+        color,
+        0, .48, 2.12
+    );
+
+    box(
+        fallbackBody,
+        1.94, .12, 4.32,
+        black,
+        0, .31, 0
+    );
+
+    const hood = box(
+        fallbackBody,
+        1.81, .15, 1.22,
+        color,
+        0, 1.08, -1.43
+    );
+
+    hood.rotation.x = -.065;
+
+    // Салон
+
+    box(
+        fallbackBody,
+        1.61, .57, 2.12,
+        glass,
+        0, 1.32, .08
+    );
+
+    box(
+        fallbackBody,
+        1.54, .13, 1.68,
+        color,
+        0, 1.65, .15
+    );
+
+    const windshield = box(
+        fallbackBody,
+        1.59, .76, .10,
+        0x193a54,
+        0, 1.34, -.97
+    );
+
+    windshield.rotation.x = .61;
+
+    const rearGlass = box(
+        fallbackBody,
+        1.57, .72, .10,
+        0x173248,
+        0, 1.33, 1.14
+    );
+
+    rearGlass.rotation.x = -.58;
+
+    box(
+        fallbackBody,
+        1.83, .18, .78,
+        color,
+        0, 1.09, 1.73
+    );
+
+    // Задняя панель
+
+    box(
+        fallbackBody,
+        1.78, .28, .08,
+        0x151c26,
+        0, .91, 2.18
+    );
+
+    box(
+        fallbackBody,
+        .60, .18, .035,
+        0xe8f0ff,
+        0, .67, 2.29,
+        true
+    );
+
+    for (const side of [-1, 1]) {
+
+        box(
+            fallbackBody,
+            .26, .13, .23,
+            color,
+            side * .99,
+            1.24,
+            -.69
+        );
+
+        box(
+            fallbackBody,
+            .62, .16, .09,
+            0xe0faff,
+            side * .59,
+            .94,
+            -2.16,
+            true
+        );
+
+        box(
+            fallbackBody,
+            .66, .18, .10,
+            0xff153e,
+            side * .57,
+            .94,
+            2.235,
+            true
+        );
+
+        box(
+            fallbackBody,
+            .48, .045, .11,
+            0xff6980,
+            side * .64,
+            1.04,
+            2.24,
+            true
+        );
+
+        box(
+            fallbackBody,
+            .27, .12, .18,
+            0x222832,
+            side * .64,
+            .38,
+            2.26
+        );
+
+        for (const z of [-1.38, 1.38]) {
+
+            const wheel =
+                new THREE.Group();
+
+            const tire = new THREE.Mesh(
+
+                wheelGeometry,
+
+                material(0x090b10)
+
+            );
+
+            tire.rotation.z = Math.PI / 2;
+
+            wheel.add(tire);
+
+            if (isPlayer) {
+
+                const rim = new THREE.Mesh(
+
+                    rimGeometry,
+
+                    material(0x9caabb)
+
+                );
+
+                rim.rotation.z = Math.PI / 2;
+
+                wheel.add(rim);
+
+                box(
+                    wheel,
+                    .32,
+                    .055,
+                    .43,
+                    0x38495e,
+                    0, 0, 0
+                );
+
+            }
+
+            wheel.position.set(
+                side * .86,
+                .38,
+                z
+            );
+
+            fallbackBody.add(wheel);
+
+            car.userData.wheels.push(wheel);
+
+        }
+
+    }
+
+    if (isPlayer) {
+
+        for (const side of [-1, 1]) {
+
+            box(
+                fallbackBody,
+                .085, .27, .13,
+                0x162131,
+                side * .61,
+                1.28,
+                1.93
+            );
+
+        }
+
+        box(
+            fallbackBody,
+            1.88, .095, .28,
+            0x162131,
+            0, 1.43, 1.93
+        );
+
+        box(
+            fallbackBody,
+            1.24, .025, 1.25,
+            0x0c2033,
+            0, 1.725, .15
+        );
+
+        createPlayerEffects(car);
+
+    }
+
+    return car;
+
+}
+
+/* ======================================
+   ПОДСВЕТКА И ФАРЫ BMW
+====================================== */
+
+function createPlayerEffects(car) {
+
+    if (BMW_CONFIG.neon) {
+
+        const neon = new THREE.Mesh(
+
+            new THREE.PlaneGeometry(
+                3.65,
+                6.4
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: BMW_CONFIG.neonColor,
+
+                map: getGlowTexture(),
+
+                transparent: true,
+
+                opacity: .48,
+
+                depthWrite: false,
+
+                blending: THREE.AdditiveBlending
+
+            })
+
+        );
+
+        neon.rotation.x = -Math.PI / 2;
+
+        neon.position.y = .052;
+
+        neon.renderOrder = 2;
+
+        car.add(neon);
+
+        car.userData.neon = neon;
+
+    }
+
+    // Основной свет фар
+
+    const headlight = new THREE.SpotLight(
+
+        0xd4f8ff,
+
+        125,
+
+        46,
+
+        .48,
+
+        .65,
+
+        1.4
+
+    );
+
+    headlight.position.set(
+        0,
+        1.0,
+        -1.95
+    );
+
+    headlight.target.position.set(
+        0,
+        0,
+        -23
+    );
+
+    car.add(headlight);
+
+    car.add(headlight.target);
+
+    car.userData.headlight = headlight;
+
+    // Световые пятна перед автомобилем
+
+    for (const side of [-1, 1]) {
+
+        const beam = new THREE.Mesh(
+
+            new THREE.PlaneGeometry(
+                4.0,
+                19
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: 0xcdeeff,
+
+                map: getGlowTexture(),
+
+                transparent: true,
+
+                opacity: .20,
+
+                depthWrite: false,
+
+                blending: THREE.AdditiveBlending
+
+            })
+
+        );
+
+        beam.rotation.x = -Math.PI / 2;
+
+        beam.position.set(
+            side * .88,
+            .048,
+            -10.5
+        );
+
+        car.add(beam);
+
+    }
+
+}
+
+/* ======================================
+   ОКРУЖЕНИЕ ДЛЯ ОТРАЖЕНИЙ BMW
+====================================== */
+
+function createBMWEnvironment() {
+
+    try {
 
         const canvas =
             document.createElement("canvas");
 
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = 512;
+
+        canvas.height = 256;
 
         const ctx =
             canvas.getContext("2d");
@@ -450,33 +2890,36 @@ function bmwUpgrade() {
         if (!ctx) return;
 
         const gradient =
-            ctx.createRadialGradient(
-                64,
-                64,
-                4,
-                64,
-                64,
-                64
+            ctx.createLinearGradient(
+                0,
+                0,
+                0,
+                256
             );
 
         gradient.addColorStop(
             0,
-            "rgba(255,255,255,1)"
+            "#152b50"
         );
 
         gradient.addColorStop(
-            .50,
-            "rgba(255,255,255,.75)"
+            .30,
+            "#3b6398"
         );
 
         gradient.addColorStop(
-            .82,
-            "rgba(255,255,255,.2)"
+            .48,
+            "#adc9e9"
+        );
+
+        gradient.addColorStop(
+            .53,
+            "#2a3851"
         );
 
         gradient.addColorStop(
             1,
-            "rgba(255,255,255,0)"
+            "#101728"
         );
 
         ctx.fillStyle = gradient;
@@ -484,600 +2927,1968 @@ function bmwUpgrade() {
         ctx.fillRect(
             0,
             0,
-            128,
-            128
+            512,
+            256
         );
+
+        for (let i = 0; i < 32; i++) {
+
+            ctx.fillStyle =
+                i % 4 === 0
+                ? "#64eaff"
+                : "#f1f6ff";
+
+            ctx.fillRect(
+
+                random(0, 512),
+
+                random(45, 125),
+
+                random(5, 25),
+
+                random(2, 9)
+
+            );
+
+        }
 
         const texture =
             new THREE.CanvasTexture(canvas);
 
-        const glow =
-            new THREE.Mesh(
+        texture.colorSpace =
+            THREE.SRGBColorSpace;
 
-                new THREE.PlaneGeometry(
-                    3.4,
-                    6.1
-                ),
+        texture.mapping =
+            THREE.EquirectangularReflectionMapping;
 
-                new THREE.MeshBasicMaterial({
-
-                    color: BMW_CONFIG.neonColor,
-
-                    map: texture,
-
-                    transparent: true,
-
-                    opacity: .48,
-
-                    blending: THREE.AdditiveBlending,
-
-                    depthWrite: false
-
-                })
-
-            );
-
-        glow.rotation.x = -Math.PI / 2;
-
-        glow.position.set(
-            0,
-            .052,
-            0
-        );
-
-        glow.renderOrder = 2;
-
-        parent.add(glow);
-
-    }
-
-    /* ======================================
-       ЗАГРУЗКА BMW M5 F90
-    ====================================== */
-
-    async function loadBMW() {
-
-        let timeoutId;
-
-        let loadingActive = true;
-
-        let draco = null;
-
-        bmwLoading(
-            "Подготовка BMW M5 F90...",
-            8
-        );
+        const generator =
+            new THREE.PMREMGenerator(renderer);
 
         try {
 
-            const loadingTask = async () => {
-
-                const loaders =
-                    await Promise.all([
-
-                        import(
-                            "three/addons/loaders/GLTFLoader.js"
-                        ),
-
-                        import(
-                            "three/addons/loaders/DRACOLoader.js"
-                        ),
-
-                        import(
-                            "three/addons/libs/meshopt_decoder.module.js"
-                        )
-
-                    ]);
-
-                if (!loadingActive) {
-                    throw new Error(
-                        "Загрузка отменена"
-                    );
-                }
-
-                const GLTFLoader =
-                    loaders[0].GLTFLoader;
-
-                const DRACOLoader =
-                    loaders[1].DRACOLoader;
-
-                const MeshoptDecoder =
-                    loaders[2].MeshoptDecoder;
-
-                const loader =
-                    new GLTFLoader();
-
-                draco =
-                    new DRACOLoader();
-
-                draco.setDecoderPath(
-                    "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/libs/draco/gltf/"
+            environmentTarget =
+                generator.fromEquirectangular(
+                    texture
                 );
 
-                draco.setWorkerLimit(2);
+            scene.environment =
+                environmentTarget.texture;
 
-                loader.setDRACOLoader(
-                    draco
-                );
+        } finally {
 
-                loader.setMeshoptDecoder(
-                    MeshoptDecoder
-                );
+            texture.dispose();
 
-                bmwLoading(
-                    "Загрузка BMW M5 F90...",
-                    15
-                );
+            generator.dispose();
 
-                return loader.loadAsync(
+        }
 
-                    BMW_CONFIG.url,
+    } catch (error) {
 
-                    progress => {
+        console.warn(
+            "Не удалось создать отражения:",
+            error
+        );
 
-                        if (!loadingActive) {
-                            return;
-                        }
+    }
 
-                        if (
-                            progress.lengthComputable &&
-                            progress.total > 0
-                        ) {
+}
 
-                            const percent =
-                                Math.min(
+/* ======================================
+   ЗАГРУЗКА BMW M5 F90 GLB
+====================================== */
 
-                                    100,
+async function loadBMW() {
 
-                                    Math.round(
-                                        progress.loaded /
-                                        progress.total * 100
-                                    )
+    let timer;
 
-                                );
+    let active = true;
 
-                            bmwLoading(
+    let dracoLoader = null;
 
-                                "BMW M5 F90 — " +
-                                percent + "%",
+    let ktxLoader = null;
 
-                                15 + percent * .72
+    const controller =
+        new AbortController();
 
-                            );
+    loading(
+        "Подготовка BMW M5 F90...",
+        18
+    );
 
-                        } else {
+    try {
 
-                            const mb =
-                                (
-                                    progress.loaded /
-                                    1048576
-                                ).toFixed(1);
+        const task = async () => {
 
-                            bmwLoading(
+            const [
+                gltfModule,
+                dracoModule,
+                meshoptModule,
+                ktxModule
+            ] = await Promise.all([
 
-                                "BMW M5 F90 — " +
-                                mb + " МБ",
-
-                                40
-
-                            );
-
-                        }
-
-                    }
-
-                );
-
-            };
-
-            const timeout =
-                new Promise((resolve, reject) => {
-
-                    timeoutId = setTimeout(
-
-                        () => reject(
-
-                            new Error(
-                                "Превышено время загрузки BMW"
-                            )
-
-                        ),
-
-                        BMW_CONFIG.timeout
-
-                    );
-
-                });
-
-            const gltf =
-                await Promise.race([
-
-                    loadingTask(),
-
-                    timeout
-
-                ]);
-
-            loadingActive = false;
-
-            clearTimeout(timeoutId);
-
-            bmwLoading(
-                "Настройка автомобиля...",
-                90
-            );
-
-            const model = gltf.scene;
-
-            if (!model) {
-
-                throw new Error(
-                    "В GLB отсутствует сцена"
-                );
-
-            }
-
-            /* =============================
-               ПРОВЕРКА ОБЪЕКТОВ
-            ============================= */
-
-            let meshCount = 0;
-
-            let triangles = 0;
-
-            model.traverse(object => {
-
-                // Убираем дополнительные камеры
-                // и источники света из GLB
-
-                if (
-                    object.isCamera ||
-                    object.isLight
-                ) {
-
-                    object.visible = false;
-
-                }
-
-                if (!object.isMesh) {
-                    return;
-                }
-
-                meshCount++;
-
-                object.castShadow = false;
-                object.receiveShadow = false;
-
-                const geometry =
-                    object.geometry;
-
-                if (geometry) {
-
-                    if (geometry.index) {
-
-                        triangles +=
-                            geometry.index.count / 3;
-
-                    } else if (
-                        geometry.attributes.position
-                    ) {
-
-                        triangles +=
-                            geometry.attributes.position
-                                .count / 3;
-
-                    }
-
-                }
-
-                const materials =
-                    Array.isArray(object.material)
-                    ? object.material
-                    : [object.material];
-
-                for (const mat of materials) {
-
-                    if (!mat) continue;
-
-                    if (
-                        mat.isMeshStandardMaterial ||
-                        mat.isMeshPhysicalMaterial
-                    ) {
-
-                        mat.envMapIntensity = 1.1;
-
-                    }
-
-                }
-
-            });
-
-            if (meshCount === 0) {
-
-                throw new Error(
-                    "Модель не содержит геометрии"
-                );
-
-            }
-
-            console.log(
-                "BMW: количество Mesh:",
-                meshCount
-            );
-
-            console.log(
-                "BMW: количество треугольников:",
-                Math.round(triangles)
-            );
-
-            /* =============================
-               ОРИЕНТАЦИЯ МОДЕЛИ
-            ============================= */
-
-            const axis =
-                new THREE.Group();
-
-            axis.add(model);
-
-            axis.rotation.set(
-
-                THREE.MathUtils.degToRad(
-                    BMW_CONFIG.rotationX
+                import(
+                    "three/addons/loaders/GLTFLoader.js"
                 ),
 
-                THREE.MathUtils.degToRad(
-                    BMW_CONFIG.rotationY
+                import(
+                    "three/addons/loaders/DRACOLoader.js"
                 ),
 
-                THREE.MathUtils.degToRad(
-                    BMW_CONFIG.rotationZ
+                import(
+                    "three/addons/libs/meshopt_decoder.module.js"
+                ),
+
+                import(
+                    "three/addons/loaders/KTX2Loader.js"
                 )
 
-            );
+            ]);
 
-            const root =
-                new THREE.Group();
+            if (!active) {
 
-            root.add(axis);
-
-            root.updateMatrixWorld(true);
-
-            /* =============================
-               ОПРЕДЕЛЕНИЕ РАЗМЕРОВ
-            ============================= */
-
-            let bounds =
-                new THREE.Box3()
-                    .setFromObject(root);
-
-            let size =
-                bounds.getSize(
-                    new THREE.Vector3()
+                throw new Error(
+                    "Загрузка BMW отменена"
                 );
 
+            }
+
+            const loader =
+                new gltfModule.GLTFLoader();
+
+            dracoLoader =
+                new dracoModule.DRACOLoader();
+
+            dracoLoader.setDecoderPath(
+
+                "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/libs/draco/gltf/"
+
+            );
+
+            dracoLoader.setWorkerLimit(2);
+
+            loader.setDRACOLoader(
+                dracoLoader
+            );
+
+            loader.setMeshoptDecoder(
+                meshoptModule.MeshoptDecoder
+            );
+
+            ktxLoader =
+                new ktxModule.KTX2Loader();
+
+            ktxLoader.setTranscoderPath(
+
+                "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/libs/basis/"
+
+            );
+
+            ktxLoader.setWorkerLimit(2);
+
+            ktxLoader.detectSupport(renderer);
+
+            loader.setKTX2Loader(ktxLoader);
+
+            const modelURL =
+                new URL(
+                    BMW_CONFIG.url,
+                    document.baseURI
+                );
+
+            loading(
+                "Загрузка BMW M5 F90...",
+                25
+            );
+
+            const response = await fetch(
+
+                modelURL.href,
+
+                {
+                    signal: controller.signal
+                }
+
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+
+                    "BMW HTTP " +
+                    response.status
+
+                );
+
+            }
+
+            const total =
+                Number(
+                    response.headers.get(
+                        "content-length"
+                    )
+                ) || 0;
+
+            let buffer;
+
+            if (response.body?.getReader) {
+
+                const reader =
+                    response.body.getReader();
+
+                const chunks = [];
+
+                let received = 0;
+
+                while (true) {
+
+                    const {
+                        done,
+                        value
+                    } = await reader.read();
+
+                    if (done) break;
+
+                    chunks.push(value);
+
+                    received += value.byteLength;
+
+                    if (active) {
+
+                        const mb =
+                            (
+                                received /
+                                1048576
+                            ).toFixed(1);
+
+                        const progress =
+                            total > 0
+                            ? 25 + Math.min(
+                                received / total,
+                                1
+                            ) * 55
+                            : 45;
+
+                        loading(
+
+                            "BMW M5 F90 — " +
+                            mb + " МБ",
+
+                            progress
+
+                        );
+
+                    }
+
+                }
+
+                const bytes =
+                    new Uint8Array(received);
+
+                let offset = 0;
+
+                for (const chunk of chunks) {
+
+                    bytes.set(chunk, offset);
+
+                    offset += chunk.byteLength;
+
+                }
+
+                chunks.length = 0;
+
+                buffer = bytes.buffer;
+
+            } else {
+
+                buffer =
+                    await response.arrayBuffer();
+
+            }
+
+            if (!active) {
+
+                throw new Error(
+                    "Загрузка BMW отменена"
+                );
+
+            }
+
+            // Проверяем заголовок GLB
+
             if (
-
-                bounds.isEmpty() ||
-
-                !Number.isFinite(size.x) ||
-                !Number.isFinite(size.y) ||
-                !Number.isFinite(size.z) ||
-
-                size.x <= 0 ||
-                size.y <= 0 ||
-                size.z <= 0
-
+                buffer.byteLength < 12 ||
+                new DataView(buffer)
+                    .getUint32(0, true) !== 0x46546c67
             ) {
 
                 throw new Error(
-                    "Некорректные размеры BMW"
+                    "Получен некорректный GLB-файл"
                 );
 
             }
 
-            console.log(
-                "Исходные размеры BMW:",
-                size
+            loading(
+                "Обработка 3D-модели...",
+                82
             );
 
-            /* =============================
-               АВТОПОВОРОТ ПО ДЛИННОЙ ОСИ
-            ============================= */
+            const resourcePath =
+                new URL(
+                    "./",
+                    modelURL
+                ).href;
 
-            if (size.x > size.z) {
+            return loader.parseAsync(
+                buffer,
+                resourcePath
+            );
 
-                axis.rotation.y += Math.PI / 2;
+        };
 
-                root.updateMatrixWorld(true);
+        const timeout =
+            new Promise((resolve, reject) => {
 
-                bounds.setFromObject(root);
+                timer = setTimeout(() => {
 
-                bounds.getSize(size);
+                    active = false;
+
+                    controller.abort();
+
+                    reject(
+
+                        new Error(
+                            "BMW загружается слишком долго"
+                        )
+
+                    );
+
+                }, BMW_CONFIG.timeout);
+
+            });
+
+        const gltf =
+            await Promise.race([
+
+                task(),
+
+                timeout
+
+            ]);
+
+        active = false;
+
+        clearTimeout(timer);
+
+        const model = gltf.scene;
+
+        if (!model) {
+
+            throw new Error(
+                "В GLB не найдена сцена"
+            );
+
+        }
+
+        loading(
+            "Настройка BMW M5 F90...",
+            89
+        );
+
+        let meshCount = 0;
+
+        let triangles = 0;
+
+        model.traverse(object => {
+
+            if (
+                object.isCamera ||
+                object.isLight
+            ) {
+
+                object.visible = false;
 
             }
 
-            /* =============================
-               МАСШТАБИРОВАНИЕ
-            ============================= */
+            if (!object.isMesh) return;
 
-            const scale =
-                Math.min(
+            meshCount++;
 
-                    BMW_CONFIG.width / size.x,
+            object.castShadow = false;
 
-                    BMW_CONFIG.length / size.z
+            object.receiveShadow = false;
 
-                );
+            const geometry =
+                object.geometry;
 
-            root.scale.setScalar(scale);
+            if (geometry?.index) {
+
+                triangles +=
+                    geometry.index.count / 3;
+
+            } else if (
+                geometry?.attributes?.position
+            ) {
+
+                triangles +=
+                    geometry.attributes
+                        .position.count / 3;
+
+            }
+
+            const materials =
+                Array.isArray(object.material)
+                ? object.material
+                : [object.material];
+
+            for (const mat of materials) {
+
+                if (!mat) continue;
+
+                if (
+                    mat.isMeshStandardMaterial ||
+                    mat.isMeshPhysicalMaterial
+                ) {
+
+                    mat.envMapIntensity = 1.15;
+
+                }
+
+            }
+
+        });
+
+        if (meshCount === 0) {
+
+            throw new Error(
+                "В модели отсутствует геометрия"
+            );
+
+        }
+
+        /* ПОВОРОТ */
+
+        const axis =
+            new THREE.Group();
+
+        axis.add(model);
+
+        axis.rotation.set(
+
+            THREE.MathUtils.degToRad(
+                BMW_CONFIG.rotationX
+            ),
+
+            THREE.MathUtils.degToRad(
+                BMW_CONFIG.rotationY
+            ),
+
+            THREE.MathUtils.degToRad(
+                BMW_CONFIG.rotationZ
+            )
+
+        );
+
+        const root =
+            new THREE.Group();
+
+        root.add(axis);
+
+        root.updateMatrixWorld(true);
+
+        /* ВЫЧИСЛЕНИЕ РАЗМЕРОВ */
+
+        const bounds =
+            new THREE.Box3()
+                .setFromObject(root);
+
+        const size =
+            bounds.getSize(
+                new THREE.Vector3()
+            );
+
+        if (
+
+            bounds.isEmpty() ||
+
+            !Number.isFinite(size.x) ||
+            !Number.isFinite(size.y) ||
+            !Number.isFinite(size.z) ||
+
+            size.x <= 0 ||
+            size.y <= 0 ||
+            size.z <= 0
+
+        ) {
+
+            throw new Error(
+                "Некорректные размеры BMW"
+            );
+
+        }
+
+        // Выравниваем длинную ось машины
+        // вдоль направления дороги.
+
+        if (size.x > size.z) {
+
+            axis.rotation.y += Math.PI / 2;
 
             root.updateMatrixWorld(true);
 
             bounds.setFromObject(root);
 
-            const center =
-                bounds.getCenter(
+            bounds.getSize(size);
+
+        }
+
+        /* МАСШТАБ */
+
+        const scale = Math.min(
+
+            BMW_CONFIG.width / size.x,
+
+            BMW_CONFIG.length / size.z
+
+        );
+
+        root.scale.setScalar(scale);
+
+        root.updateMatrixWorld(true);
+
+        bounds.setFromObject(root);
+
+        const center =
+            bounds.getCenter(
+                new THREE.Vector3()
+            );
+
+        /* ЦЕНТРИРОВАНИЕ И АСФАЛЬТ */
+
+        root.position.set(
+
+            -center.x + BMW_CONFIG.offsetX,
+
+            -bounds.min.y +
+            BMW_CONFIG.groundOffset,
+
+            -center.z + BMW_CONFIG.offsetZ
+
+        );
+
+        root.updateMatrixWorld(true);
+
+        root.name = "BMW_M5_F90";
+
+        loading(
+            "Настройка освещения...",
+            94
+        );
+
+        createBMWEnvironment();
+
+        /* ЗАМЕНА РЕЗЕРВНОЙ МАШИНЫ */
+
+        player.userData.chassis.add(root);
+
+        player.userData.fallbackBody.visible =
+            false;
+
+        player.userData.wheels = [];
+
+        bmwModel = root;
+
+        bmwLoaded = true;
+
+        console.log(
+            "BMW M5 F90 установлена"
+        );
+
+        console.log(
+            "Количество объектов:",
+            meshCount
+        );
+
+        console.log(
+            "Количество треугольников:",
+            Math.round(triangles)
+        );
+
+        console.log(
+            "Масштаб BMW:",
+            scale
+        );
+
+        console.log(
+            "Размер GLB после масштабирования:",
+            new THREE.Box3()
+                .setFromObject(root)
+                .getSize(
                     new THREE.Vector3()
-                );
-
-            /* =============================
-               ВЫРАВНИВАНИЕ ПО ДОРОГЕ
-            ============================= */
-
-            root.position.set(
-
-                -center.x + BMW_CONFIG.offsetX,
-
-                -bounds.min.y +
-                BMW_CONFIG.groundOffset,
-
-                -center.z + BMW_CONFIG.offsetZ
-
-            );
-
-            root.updateMatrixWorld(true);
-
-            root.name = "BMW_M5_F90";
-
-            /* =============================
-               ОТРАЖЕНИЯ И ПОДСВЕТКА
-            ============================= */
-
-            createBMWEnvironment();
-
-            const extraEffects =
-                new THREE.Group();
-
-            createBMWNeon(extraEffects);
-
-            /* =============================
-               ЗАМЕНА СТАРОЙ МАШИНЫ
-            ============================= */
-
-            const chassis =
-                player.userData.chassis;
-
-            // Скрываем программный кузов
-
-            for (const child of chassis.children) {
-
-                child.visible = false;
-
-            }
-
-            // Скрываем старую плоскую
-            // неоновую подсветку
-
-            for (const child of player.children) {
-
-                if (
-
-                    child.isMesh &&
-
-                    child.geometry &&
-                    child.geometry.type ===
-                        "PlaneGeometry" &&
-
-                    child.material &&
-                    child.material.color &&
-
-                    child.material.color.getHex() ===
-                        0x00bbee
-
-                ) {
-
-                    child.visible = false;
-
-                }
-
-            }
-
-            // Старые колёса больше не вращаем
-
-            player.userData.wheels = [];
-
-            // Добавляем настоящий автомобиль
-
-            chassis.add(root);
-
-            player.add(extraEffects);
-
-            bmwModel = root;
-
-            bmwLoaded = true;
-
-            console.log(
-                "✅ BMW M5 F90 успешно установлена"
-            );
-
-            console.log(
-                "Масштаб автомобиля:",
-                scale
-            );
-
-            bmwLoading(
-                "BMW M5 F90 готова!",
-                100
-            );
-
-            const label =
-                document.querySelector(".version");
-
-            if (label) {
-
-                label.textContent =
-                    "BMW M5 F90 • VERSION 3.0";
-
-            }
-
-        } catch (error) {
-
-            loadingActive = false;
-
-            console.error(
-                "Ошибка загрузки BMW:",
-                error
-            );
-
-            bmwLoaded = false;
-
-            bmwLoading(
-
-                "BMW не загрузилась. " +
-                "Запуск резервного автомобиля...",
-
-                100
-
-            );
-
-            const label =
-                document.querySelector(".version");
-
-            if (label) {
-
-                label.textContent =
-                    "РЕЗЕРВНОЕ АВТО • VERSION 3.0";
-
-            }
-
-            await new Promise(
-                resolve => setTimeout(
-                    resolve,
-                    1200
                 )
+        );
+
+        loading(
+            "BMW M5 F90 готова!",
+            98
+        );
+
+    } catch (error) {
+
+        active = false;
+
+        console.error(
+            "Ошибка загрузки BMW:",
+            error
+        );
+
+        bmwLoaded = false;
+
+        player.userData.fallbackBody.visible =
+            true;
+
+        if (bmwModel) {
+
+            bmwModel.removeFromParent();
+
+            bmwModel = null;
+
+        }
+
+        loading(
+
+            "BMW не загрузилась. " +
+            "Запускаем резервный автомобиль.",
+
+            95
+
+        );
+
+        await wait(1400);
+
+    } finally {
+
+        clearTimeout(timer);
+
+        active = false;
+
+        try {
+
+            dracoLoader?.dispose();
+
+            ktxLoader?.dispose();
+
+        } catch {}
+
+    }
+
+}
+
+/* ======================================
+   ТРАФИК
+====================================== */
+
+function createTrafficPool() {
+
+    const colors = [
+
+        0xff3454,
+        0xf1f2f6,
+        0x909aaa,
+        0xff9a20,
+        0x27af75,
+        0x804aef,
+        0x2265dc,
+        0xf2c526,
+        0x252c39,
+        0xd3d8e0,
+        0xa74257,
+        0x697b91
+
+    ];
+
+    for (const color of colors) {
+
+        const car =
+            createCar(color);
+
+        car.visible = false;
+
+        scene.add(car);
+
+        trafficPool.push(car);
+
+    }
+
+}
+
+function clearTraffic() {
+
+    for (const car of traffic) {
+
+        car.mesh.visible = false;
+
+    }
+
+    traffic.length = 0;
+
+}
+
+function addTraffic(lane, z, velocity) {
+
+    const available =
+        trafficPool.filter(
+            mesh => !mesh.visible
+        );
+
+    if (!available.length) return;
+
+    const mesh =
+        available[
+            Math.floor(
+                Math.random() *
+                available.length
+            )
+        ];
+
+    mesh.visible = true;
+
+    mesh.position.set(
+        lanes[lane],
+        0,
+        z
+    );
+
+    traffic.push({
+
+        mesh,
+
+        lane,
+
+        velocity,
+
+        passed: false
+
+    });
+
+}
+
+function spawnTraffic() {
+
+    const difficulty =
+        Math.min(1, elapsed / 100);
+
+    const candidates = [0, 1, 2, 3];
+
+    let count = 1;
+
+    if (
+        Math.random() <
+        .37 + difficulty * .4
+    ) {
+
+        count = 2;
+
+    }
+
+    if (
+
+        difficulty > .55 &&
+        Math.random() < .25
+
+    ) {
+
+        count = 3;
+
+    }
+
+    const velocity =
+        random(46, 66);
+
+    for (let i = 0; i < count; i++) {
+
+        const index =
+            Math.floor(
+
+                Math.random() *
+                candidates.length
+
             );
 
-        } finally {
+        const lane =
+            candidates.splice(index, 1)[0];
 
-            loadingActive = false;
+        addTraffic(
 
-            clearTimeout(timeoutId);
+            lane,
 
-            if (draco) {
+            -155 - i * 1.5,
 
-                draco.dispose();
+            velocity
 
-            }
+        );
+
+    }
+
+}
+
+/* ======================================
+   УПРАВЛЕНИЕ
+====================================== */
+
+function accelerating() {
+
+    if (keys.size > 0) return true;
+
+    for (const zone of activePointers.values()) {
+
+        if (zone === 1) return true;
+
+    }
+
+    return false;
+
+}
+
+function refreshControls() {
+
+    const zones = [
+        ...activePointers.values()
+    ];
+
+    $("left").classList.toggle(
+
+        "active",
+
+        zones.includes(0)
+
+    );
+
+    $("gas").classList.toggle(
+
+        "active",
+
+        accelerating()
+
+    );
+
+    $("right").classList.toggle(
+
+        "active",
+
+        zones.includes(2)
+
+    );
+
+}
+
+function clearInput() {
+
+    activePointers.clear();
+
+    keys.clear();
+
+    refreshControls();
+
+}
+
+function changeLane(direction) {
+
+    if (state !== "running") return;
+
+    const previous = playerLane;
+
+    playerLane = clamp(
+
+        playerLane + direction,
+
+        0,
+
+        3
+
+    );
+
+    if (previous !== playerLane) {
+
+        vibration("light");
+
+    }
+
+}
+
+game.addEventListener(
+
+    "pointerdown",
+
+    event => {
+
+        if (state !== "running") return;
+
+        if (event.target.closest("button")) {
+
+            return;
+
+        }
+
+        if (
+            event.pointerType === "mouse" &&
+            event.button !== 0
+        ) {
+
+            return;
+
+        }
+
+        event.preventDefault();
+
+        const rect =
+            game.getBoundingClientRect();
+
+        const x =
+            (event.clientX - rect.left) /
+            rect.width;
+
+        const zone =
+            x < 1 / 3
+            ? 0
+            : x > 2 / 3
+            ? 2
+            : 1;
+
+        activePointers.set(
+
+            event.pointerId,
+
+            zone
+
+        );
+
+        try {
+
+            game.setPointerCapture(
+                event.pointerId
+            );
+
+        } catch {}
+
+        if (zone === 0) changeLane(-1);
+
+        if (zone === 2) changeLane(1);
+
+        refreshControls();
+
+    }
+
+);
+
+function releasePointer(event) {
+
+    activePointers.delete(
+        event.pointerId
+    );
+
+    refreshControls();
+
+}
+
+game.addEventListener(
+    "pointerup",
+    releasePointer
+);
+
+game.addEventListener(
+    "pointercancel",
+    releasePointer
+);
+
+game.addEventListener(
+    "lostpointercapture",
+    releasePointer
+);
+
+game.addEventListener(
+
+    "contextmenu",
+
+    event => event.preventDefault()
+
+);
+
+window.addEventListener("keydown", event => {
+
+    if (event.code === "Escape") {
+
+        if (event.repeat) return;
+
+        if (state === "running") {
+
+            pauseGame();
+
+        } else if (state === "paused") {
+
+            resumeGame();
+
+        }
+
+        return;
+
+    }
+
+    if (state !== "running") return;
+
+    if (
+
+        event.code === "ArrowUp" ||
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight" ||
+        event.code === "Space"
+
+    ) {
+
+        event.preventDefault();
+
+    }
+
+    if (event.repeat) return;
+
+    if (
+
+        event.code === "ArrowLeft" ||
+        event.code === "KeyA"
+
+    ) {
+
+        changeLane(-1);
+
+    }
+
+    if (
+
+        event.code === "ArrowRight" ||
+        event.code === "KeyD"
+
+    ) {
+
+        changeLane(1);
+
+    }
+
+    if (
+
+        event.code === "ArrowUp" ||
+        event.code === "Space" ||
+        event.code === "KeyW"
+
+    ) {
+
+        keys.add(event.code);
+
+        refreshControls();
+
+    }
+
+});
+
+window.addEventListener("keyup", event => {
+
+    keys.delete(event.code);
+
+    refreshControls();
+
+});
+
+/* ======================================
+   РАЗМЕР ЭКРАНА
+====================================== */
+
+function resize() {
+
+    screenWidth = game.clientWidth;
+
+    screenHeight = game.clientHeight;
+
+    if (
+
+        !renderer ||
+        !camera ||
+        !screenWidth ||
+        !screenHeight
+
+    ) {
+
+        return;
+
+    }
+
+    renderer.setPixelRatio(
+
+        Math.min(
+
+            window.devicePixelRatio || 1,
+
+            save.highQuality ? 1.8 : 1.1
+
+        )
+
+    );
+
+    renderer.setSize(
+
+        screenWidth,
+
+        screenHeight,
+
+        false
+
+    );
+
+    camera.aspect =
+        screenWidth / screenHeight;
+
+    camera.updateProjectionMatrix();
+
+    const landscapePhone =
+        window.matchMedia(
+
+            "(orientation: landscape) and " +
+            "(max-height: 550px) and " +
+            "(pointer: coarse)"
+
+        ).matches;
+
+    if (
+
+        landscapePhone &&
+        state === "running"
+
+    ) {
+
+        pauseGame();
+
+    }
+
+    if (
+        scene &&
+        (
+            state === "paused" ||
+            state === "gameover"
+        )
+    ) {
+
+        renderer.render(scene, camera);
+
+    }
+
+}
+
+window.addEventListener("resize", resize);
+
+/* ======================================
+   МЕНЮ И УПРАВЛЕНИЕ СОСТОЯНИЕМ
+====================================== */
+
+function hideMenus() {
+
+    $("menu").classList.add("hidden");
+
+    $("pauseMenu").classList.add("hidden");
+
+    $("gameOver").classList.add("hidden");
+
+}
+
+function showHud(visible) {
+
+    $("hud").classList.toggle(
+        "hidden",
+        !visible
+    );
+
+    $("controls").classList.toggle(
+        "hidden",
+        !visible
+    );
+
+}
+
+function resetPlayer() {
+
+    playerLane = 1;
+
+    playerX = lanes[playerLane];
+
+    cameraX = playerX;
+
+    player.position.set(
+
+        playerX,
+
+        0,
+
+        0
+
+    );
+
+    player.rotation.set(0, 0, 0);
+
+    player.userData.chassis.rotation.set(
+        0,
+        0,
+        0
+    );
+
+    camera.fov = 63;
+
+    camera.updateProjectionMatrix();
+
+}
+
+function startGame() {
+
+    if (!player || state === "loading") return;
+
+    fullscreen();
+
+    initAudio();
+
+    hideMenus();
+
+    showHud(true);
+
+    clearInput();
+
+    clearTraffic();
+
+    state = "running";
+
+    speed = MIN_SPEED;
+
+    maxSpeed = MIN_SPEED;
+
+    score = 0;
+
+    coins = 0;
+
+    passes = 0;
+
+    distance = 0;
+
+    elapsed = 0;
+
+    savedRun = false;
+
+    crashTime = 0;
+
+    bonusTime = 0;
+
+    spawnDistance = 0;
+
+    resetPlayer();
+
+    $("flash").style.opacity = 0;
+
+    $("bonus").style.opacity = 0;
+
+    $("speedEffect").style.opacity = 0;
+
+    addTraffic(0, -30, 49);
+
+    addTraffic(2, -49, 53);
+
+    addTraffic(1, -80, 48);
+
+    addTraffic(3, -103, 52);
+
+    backButton(true);
+
+    lastTime = performance.now();
+
+    updateHud();
+
+    vibration("medium");
+
+}
+
+function pauseGame() {
+
+    if (state !== "running") return;
+
+    state = "paused";
+
+    clearInput();
+
+    stopSound();
+
+    showHud(false);
+
+    $("bonus").style.opacity = 0;
+
+    $("pauseMenu").classList.remove(
+        "hidden"
+    );
+
+}
+
+function resumeGame() {
+
+    if (state !== "paused") return;
+
+    initAudio();
+
+    clearInput();
+
+    state = "running";
+
+    $("pauseMenu").classList.add(
+        "hidden"
+    );
+
+    showHud(true);
+
+    lastTime = performance.now();
+
+}
+
+function goHome() {
+
+    state = "menu";
+
+    hideMenus();
+
+    showHud(false);
+
+    clearInput();
+
+    clearTraffic();
+
+    stopSound();
+
+    $("menu").classList.remove("hidden");
+
+    $("flash").style.opacity = 0;
+
+    $("bonus").style.opacity = 0;
+
+    $("speedEffect").style.opacity = 0;
+
+    speed = MIN_SPEED;
+
+    resetPlayer();
+
+    backButton(false);
+
+    updateMenu();
+
+    if (supports("8.0")) {
+
+        try {
+
+            tg.unlockOrientation();
+
+        } catch {}
+
+    }
+
+}
+
+$("start").onclick = startGame;
+
+$("again").onclick = startGame;
+
+$("restart").onclick = startGame;
+
+$("pause").onclick = pauseGame;
+
+$("resume").onclick = resumeGame;
+
+$("home").onclick = goHome;
+
+$("pauseHome").onclick = goHome;
+
+$("sound").onclick = () => {
+
+    save.sound = !save.sound;
+
+    if (save.sound) {
+
+        initAudio();
+
+        vibration();
+
+    } else {
+
+        stopSound();
+
+    }
+
+    saveProgress();
+
+    updateMenu();
+
+};
+
+$("quality").onclick = () => {
+
+    save.highQuality = !save.highQuality;
+
+    saveProgress();
+
+    updateMenu();
+
+    resize();
+
+    vibration();
+
+};
+
+window.addEventListener("blur", () => {
+
+    clearInput();
+
+    pauseGame();
+
+});
+
+document.addEventListener(
+
+    "visibilitychange",
+
+    () => {
+
+        clearInput();
+
+        if (document.hidden) {
+
+            pauseGame();
+
+        }
+
+        lastTime = performance.now();
+
+    }
+
+);
+
+/* ======================================
+   ИНТЕРФЕЙС И ОЧКИ
+====================================== */
+
+function updateHud() {
+
+    $("speed").textContent =
+        Math.round(speed);
+
+    $("score").textContent =
+        format(score);
+
+    $("coins").textContent =
+        "🪙 " + format(coins);
+
+    $("fill").style.width =
+        speed / MAX_SPEED * 100 + "%";
+
+    $("speed").style.color =
+
+        speed > 245
+        ? "#ff4068"
+        : speed > 190
+        ? "#ffcc50"
+        : "#00eaff";
+
+    $("speedEffect").style.opacity =
+        clamp(
+            (speed - 180) / 120,
+            0,
+            1
+        );
+
+}
+
+function reward(dx) {
+
+    passes++;
+
+    const multiplier =
+        speed >= 220 ? 2 : 1;
+
+    const close =
+        dx < 4.05 &&
+        speed > 135;
+
+    const points =
+        (close ? 150 : 50) *
+        multiplier;
+
+    const money =
+        (close ? 5 : 2) *
+        multiplier;
+
+    score += points;
+
+    coins += money;
+
+    $("bonus").textContent =
+
+        close
+
+        ? "🔥 БЛИЗКО! +" + points
+
+        : "+" + points;
+
+    $("bonus").style.color =
+
+        close
+
+        ? "#ffe062"
+
+        : "#72faff";
+
+    $("bonus").style.opacity = 1;
+
+    bonusTime = .9;
+
+}
+
+/* ======================================
+   АВАРИЯ
+====================================== */
+
+function crash() {
+
+    if (state !== "running") return;
+
+    state = "crashed";
+
+    crashTime = 0;
+
+    bonusTime = 0;
+
+    clearInput();
+
+    stopSound();
+
+    playCrash();
+
+    vibration("error");
+
+    $("flash").style.opacity = .60;
+
+    $("bonus").style.opacity = 0;
+
+    const finalScore =
+        Math.floor(score);
+
+    const record =
+        finalScore > save.record;
+
+    if (!savedRun) {
+
+        savedRun = true;
+
+        save.games++;
+
+        save.record = Math.max(
+
+            save.record,
+
+            finalScore
+
+        );
+
+        save.coins += coins;
+
+        save.overtakes += passes;
+
+        save.distance += distance;
+
+        save.maxSpeed = Math.max(
+
+            save.maxSpeed,
+
+            maxSpeed
+
+        );
+
+        saveProgress();
+
+    }
+
+    $("newRecord").classList.toggle(
+
+        "hidden",
+
+        !record
+
+    );
+
+}
+
+function showResults() {
+
+    state = "gameover";
+
+    showHud(false);
+
+    hideMenus();
+
+    $("flash").style.opacity = 0;
+
+    $("speedEffect").style.opacity = 0;
+
+    $("result").textContent =
+        format(score);
+
+    $("resultPasses").textContent =
+        format(passes);
+
+    $("resultDistance").textContent =
+        (distance / 1000).toFixed(2) +
+        " км";
+
+    $("resultSpeed").textContent =
+        Math.round(maxSpeed) + " км/ч";
+
+    $("resultCoins").textContent =
+        "🪙 " + format(coins);
+
+    $("gameOver").classList.remove(
+        "hidden"
+    );
+
+}
+
+/* ======================================
+   ДВИЖЕНИЕ МИРА
+====================================== */
+
+function moveWorld(meters) {
+
+    worldDistance += meters;
+
+    for (const part of roadParts) {
+
+        part.position.z =
+            worldDistance % 9;
+
+    }
+
+    streetLights.position.z =
+        worldDistance % 25;
+
+    buildings.position.z =
+        worldDistance % 360;
+
+    cityWindows.position.z =
+        worldDistance % 360;
+
+}
+
+/* ======================================
+   ФИЗИКА BMW
+====================================== */
+
+function updatePlayer(dt) {
+
+    const target =
+        lanes[playerLane];
+
+    const dx =
+        target - playerX;
+
+    playerX +=
+
+        dx *
+        (1 - Math.exp(-9.5 * dt));
+
+    player.position.x = playerX;
+
+    // Поворот кузова при перестроении
+
+    const targetYaw = clamp(
+
+        -dx * .070,
+
+        -.25,
+
+        .25
+
+    );
+
+    player.rotation.y +=
+
+        (targetYaw - player.rotation.y) *
+        (1 - Math.exp(-12 * dt));
+
+    const body =
+        player.userData.chassis;
+
+    // Боковой крен
+
+    const targetRoll = clamp(
+
+        dx * .022,
+
+        -.055,
+
+        .055
+
+    );
+
+    body.rotation.z +=
+
+        (targetRoll - body.rotation.z) *
+        (1 - Math.exp(-9 * dt));
+
+    // Наклон при разгоне и торможении
+
+    const pitch =
+        accelerating()
+        ? -.010
+        : .005;
+
+    body.rotation.x +=
+
+        (pitch - body.rotation.x) *
+        (1 - Math.exp(-6 * dt));
+
+    // Вращение колёс резервной машины
+
+    const rotation =
+        speed / 3.6 / .37 * dt;
+
+    for (const wheel of player.userData.wheels) {
+
+        wheel.rotation.x -= rotation;
+
+    }
+
+    // Плавное свечение неона
+
+    if (player.userData.neon) {
+
+        player.userData.neon.material.opacity =
+
+            .43 +
+
+            .035 * Math.sin(elapsed * 3) +
+
+            (accelerating() ? .05 : 0);
+
+    }
+
+}
+
+/* ======================================
+   ДИНАМИЧЕСКАЯ КАМЕРА
+====================================== */
+
+function updateCamera(dt) {
+
+    cameraX +=
+
+        (playerX - cameraX) *
+        (1 - Math.exp(-7 * dt));
+
+    const speedFactor = clamp(
+
+        (speed - MIN_SPEED) /
+        (MAX_SPEED - MIN_SPEED),
+
+        0,
+
+        1
+
+    );
+
+    const desiredFov =
+        63 + speedFactor * 10;
+
+    camera.fov +=
+
+        (desiredFov - camera.fov) *
+        (1 - Math.exp(-4 * dt));
+
+    camera.updateProjectionMatrix();
+
+    const height =
+        4.15 + speedFactor * .25;
+
+    const behind =
+        7.45 + speedFactor * .85;
+
+    camera.position.set(
+
+        cameraX,
+
+        height,
+
+        behind
+
+    );
+
+    camera.lookAt(
+
+        cameraX,
+
+        1.05,
+
+        -12
+
+    );
+
+    if (
+
+        state === "crashed" &&
+        crashTime < .45
+
+    ) {
+
+        const amount =
+            .24 * (1 - crashTime / .45);
+
+        camera.position.x +=
+            random(-amount, amount);
+
+        camera.position.y +=
+            random(-amount, amount);
+
+    }
+
+}
+
+/* ======================================
+   ФИЗИКА ТРАФИКА
+====================================== */
+
+function updateTraffic(dt) {
+
+    spawnDistance +=
+
+        Math.max(0, speed - 55) /
+        3.6 * dt;
+
+    const difficulty =
+        Math.min(1, elapsed / 100);
+
+    const gap =
+        69 - difficulty * 23;
+
+    if (spawnDistance >= gap) {
+
+        spawnDistance -= gap;
+
+        spawnTraffic();
+
+    }
+
+    for (const car of traffic) {
+
+        car.mesh.position.z +=
+
+            (speed - car.velocity) /
+            3.6 * dt;
+
+        for (const wheel of
+            car.mesh.userData.wheels) {
+
+            wheel.rotation.x -=
+
+                car.velocity /
+                3.6 / .37 * dt;
+
+        }
+
+    }
+
+    traffic.sort(
+
+        (a, b) =>
+
+            b.mesh.position.z -
+            a.mesh.position.z
+
+    );
+
+    const nearest = [
+
+        Infinity,
+
+        Infinity,
+
+        Infinity,
+
+        Infinity
+
+    ];
+
+    for (const car of traffic) {
+
+        const position =
+            car.mesh.position;
+
+        position.z = Math.min(
+
+            position.z,
+
+            nearest[car.lane] - 7
+
+        );
+
+        nearest[car.lane] =
+            position.z;
+
+        const dx = Math.abs(
+
+            playerX - position.x
+
+        );
+
+        const dz =
+            Math.abs(position.z);
+
+        // Столкновение
+
+        if (dx < 1.78 && dz < 4.12) {
+
+            crash();
+
+            return;
+
+        }
+
+        // Обгон
+
+        if (
+
+            !car.passed &&
+            position.z > 4.45
+
+        ) {
+
+            car.passed = true;
+
+            reward(dx);
+
+        }
+
+    }
+
+    // Освобождаем машины позади игрока
+
+    for (
+        let i = traffic.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        if (
+
+            traffic[i].mesh.position.z > 15
+
+        ) {
+
+            traffic[i].mesh.visible = false;
+
+            traffic.splice(i, 1);
 
         }
 
@@ -1086,340 +4897,306 @@ function bmwUpgrade() {
 }
 
 /* ======================================
-   ОБРАБОТКА ИСХОДНОГО INDEX.HTML
+   ОСНОВНАЯ ФИЗИКА ИГРЫ
 ====================================== */
 
-function generate(source) {
+function update(dt) {
 
-    if (
-        source.includes("const BMW_CONFIG =") ||
-        source.includes("async function loadBMW()")
-    ) {
+    if (state === "menu") {
 
-        throw new Error(
-            "Этот index.html уже обновлён до версии BMW."
-        );
+        moveWorld(8 * dt);
 
-    }
+        for (const wheel of
+            player.userData.wheels) {
 
-    if (
-        !source.includes("function init3D()") ||
-        !source.includes("function createCar(") ||
-        !source.includes("function boot()") ||
-        !source.includes("function updatePlayer(dt)")
-    ) {
+            wheel.rotation.x -=
+                8 / .37 * dt;
 
-        throw new Error(
-            "Не найден исходный код ШАШКИ 3D версии 2.0."
-        );
-
-    }
-
-    log("✅ Исходная игра найдена");
-
-    const oldThree =
-        /<script\s+src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.159\.0\/build\/three\.min\.js["']\s*><\/script>/i;
-
-    if (!oldThree.test(source)) {
-
-        throw new Error(
-            "Не найдено оригинальное подключение Three.js."
-        );
-
-    }
-
-    const importMap = [
-
-        '<script type="importmap">',
-
-        JSON.stringify({
-
-            imports: {
-
-                "three":
-                    "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js",
-
-                "three/addons/":
-                    "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/"
-
-            }
-
-        }, null, 4),
-
-        '<' + '/script>'
-
-    ].join("\n");
-
-    source = source.replace(
-        oldThree,
-        () => importMap
-    );
-
-    log("✅ Three.js подготовлен");
-
-    const mainScript =
-        /<script>\s*["']use strict["'];/;
-
-    if (!mainScript.test(source)) {
-
-        throw new Error(
-            "Не найден основной скрипт игры."
-        );
-
-    }
-
-    source = source.replace(
-
-        mainScript,
-
-        () => [
-
-            '<script type="module">',
-
-            'import * as THREE from "three";',
-
-            '"use strict";',
-
-            ''
-
-        ].join("\n")
-
-    );
-
-    log("✅ Подключение GLTFLoader подготовлено");
-
-    const upgrade = bmwUpgrade.toString();
-
-    const upgradeBody =
-        upgrade.substring(
-
-            upgrade.indexOf("{") + 1,
-
-            upgrade.lastIndexOf("}")
-
-        );
-
-    source = source.replace(
-
-        "function boot() {",
-
-        () => upgradeBody +
-            "\n\nasync function boot() {"
-
-    );
-
-    log("✅ Добавлен загрузчик BMW M5 F90");
-
-    const startPart =
-        /init3D\(\);\s*updateSafeArea\(\);/;
-
-    if (!startPart.test(source)) {
-
-        throw new Error(
-            "Не найдена последовательность запуска игры."
-        );
-
-    }
-
-    source = source.replace(
-
-        startPart,
-
-        () => [
-
-            "init3D();",
-
-            "",
-
-            "        updateSafeArea();",
-
-            "",
-
-            "        await loadBMW();",
-
-            "",
-
-            "        updateSafeArea();"
-
-        ].join("\n")
-
-    );
-
-    log("✅ Добавлено автоматическое масштабирование");
-    log("✅ Добавлен индикатор загрузки");
-    log("✅ Добавлены отражения кузова");
-    log("✅ Добавлена неоновая подсветка");
-    log("✅ Сохранён резервный автомобиль");
-
-    source = source.replace(
-
-        /3D EDITION\s*•\s*VERSION 2\.0/g,
-
-        "BMW M5 F90 • VERSION 3.0"
-
-    );
-
-    source = source.replace(
-
-        "<title>ШАШКИ 3D</title>",
-
-        "<title>ШАШКИ 3D — BMW M5 F90</title>"
-
-    );
-
-    if (
-
-        !source.includes("await loadBMW();") ||
-
-        !source.includes("async function boot()") ||
-
-        !source.includes("const BMW_CONFIG =") ||
-
-        !source.includes("bmw_m5_f90.glb")
-
-    ) {
-
-        throw new Error(
-            "Не удалось проверить итоговый файл."
-        );
-
-    }
-
-    log("✅ Исходная игровая логика сохранена");
-
-    const blob = new Blob(
-
-        [source],
-
-        {
-            type: "text/html;charset=utf-8"
         }
 
+        return;
+
+    }
+
+    if (state === "crashed") {
+
+        crashTime += dt;
+
+        $("flash").style.opacity =
+
+            Math.max(
+
+                0,
+
+                .6 - crashTime * 1.8
+
+            );
+
+        if (crashTime < .55) {
+
+            player.rotation.y += dt * .7;
+
+        }
+
+        if (crashTime > 1) {
+
+            showResults();
+
+        }
+
+        return;
+
+    }
+
+    if (state !== "running") return;
+
+    elapsed += dt;
+
+    if (accelerating()) {
+
+        speed +=
+
+            (65 - speed * .10) * dt;
+
+    } else {
+
+        speed -= 48 * dt;
+
+    }
+
+    speed = clamp(
+
+        speed,
+
+        MIN_SPEED,
+
+        MAX_SPEED
+
     );
 
-    const url =
-        URL.createObjectURL(blob);
+    maxSpeed = Math.max(
 
-    const link =
-        document.createElement("a");
+        maxSpeed,
 
-    link.href = url;
-    link.download = "index.html";
+        speed
 
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    setTimeout(
-        () => URL.revokeObjectURL(url),
-        10000
     );
 
-    log("");
-    log("🏁 ГОТОВО!");
-    log("Новый index.html создан.");
-    log("Проверь папку Загрузки.");
-    log("");
-    log("Теперь замени index.html в GitHub.");
+    const movement =
+        speed / 3.6 * dt;
+
+    distance += movement;
+
+    score += speed * .035 * dt;
+
+    moveWorld(movement);
+
+    updatePlayer(dt);
+
+    updateTraffic(dt);
+
+    if (state !== "running") return;
+
+    if (bonusTime > 0) {
+
+        bonusTime -= dt;
+
+        $("bonus").style.opacity =
+
+            clamp(
+
+                bonusTime * 3,
+
+                0,
+
+                1
+
+            );
+
+        $("bonus").style.transform =
+
+            `translateY(${-(.9 - bonusTime) * 35}px)`;
+
+    }
 
 }
 
 /* ======================================
-   АВТОМАТИЧЕСКАЯ ЗАГРУЗКА
+   ИГРОВОЙ ЦИКЛ
 ====================================== */
 
-automatic.onclick = async () => {
+function loop(time) {
 
-    busy(true);
+    const dt = clamp(
 
-    statusBox.textContent = "";
+        (time - lastTime) / 1000,
 
-    try {
+        0,
 
-        log("⏳ Загрузка исходной игры из GitHub...");
+        .06
 
-        const url =
-            "https://raw.githubusercontent.com/" +
-            "Kwinkoficall/shashki/main/index.html" +
-            "?v=" + Date.now();
+    );
 
-        const response =
-            await fetch(url, {
-                cache: "no-store"
-            });
+    lastTime = time;
 
-        if (!response.ok) {
+    if (
 
-            throw new Error(
-                "GitHub HTTP " + response.status
-            );
+        state !== "paused" &&
+
+        state !== "gameover" &&
+
+        state !== "loading" &&
+
+        !document.hidden
+
+    ) {
+
+        const steps = Math.max(
+
+            1,
+
+            Math.ceil(dt / (1 / 60))
+
+        );
+
+        for (let i = 0; i < steps; i++) {
+
+            update(dt / steps);
 
         }
 
-        const source =
-            await response.text();
+        updateCamera(dt);
 
-        generate(source);
+        if (state === "running") {
 
-    } catch (error) {
+            updateSound();
 
-        log("");
-        log("❌ " + error.message);
-        log("");
-        log("Если автоматическая загрузка недоступна,");
-        log("выбери исходный index.html вручную.");
+            updateHud();
 
-    } finally {
+        }
 
-        busy(false);
+        renderer.render(
+            scene,
+            camera
+        );
 
     }
 
-};
+    requestAnimationFrame(loop);
+
+}
 
 /* ======================================
-   РУЧНОЙ ВЫБОР ФАЙЛА
+   ЗАПУСК ИГРЫ
 ====================================== */
 
-manual.onclick = () => {
-
-    sourceFile.value = "";
-
-    sourceFile.click();
-
-};
-
-sourceFile.onchange = async () => {
-
-    const file = sourceFile.files[0];
-
-    if (!file) return;
-
-    busy(true);
-
-    statusBox.textContent = "";
+async function boot() {
 
     try {
 
-        log("⏳ Чтение исходного index.html...");
+        initTelegram();
 
-        const source = await file.text();
+        loading(
+            "Загрузка 3D-движка...",
+            5
+        );
 
-        generate(source);
+        THREE = await import("three");
+
+        loading(
+            "Создание ночного города...",
+            12
+        );
+
+        init3D();
+
+        updateSafeArea();
+
+        camera.position.set(
+
+            playerX,
+
+            4.15,
+
+            7.45
+
+        );
+
+        camera.lookAt(
+
+            playerX,
+
+            1.05,
+
+            -12
+
+        );
+
+        // Загружаем настоящую BMW M5 F90
+
+        await loadBMW();
+
+        updateSafeArea();
+
+        updateMenu();
+
+        loading(
+            "Подготовка игры...",
+            99
+        );
+
+        renderer.render(
+            scene,
+            camera
+        );
+
+        backButton(false);
+
+        loading(
+            "Готово!",
+            100
+        );
+
+        await wait(250);
+
+        state = "menu";
+
+        $("loading").classList.add(
+            "hidden"
+        );
+
+        lastTime = performance.now();
+
+        requestAnimationFrame(loop);
 
     } catch (error) {
 
-        log("❌ " + error.message);
+        console.error(
+            "Ошибка запуска игры:",
+            error
+        );
 
-    } finally {
+        $("loadingText").textContent =
 
-        busy(false);
+            "Не удалось запустить игру. " +
+
+            "Проверь подключение к интернету " +
+
+            "и поддержку WebGL. " +
+
+            error.message;
+
+        $("loadingPercent").textContent =
+            "ОШИБКА";
+
+        $("loadingPercent").style.color =
+            "#ff4068";
 
     }
 
-};
+}
+
+boot();
 
 </script>
 
